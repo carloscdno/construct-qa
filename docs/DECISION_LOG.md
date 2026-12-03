@@ -127,7 +127,6 @@ Pending review and approval.
 - Backend regression tests: Passed.
 - Frontend smoke testing: Passed.
 
-
 ## ADR-005 — Automated Quality Gates and Continuous Integration
 
 - Date: 2026-12-03
@@ -178,7 +177,6 @@ Pending review and approval.
 - Automated tests: Approved.
 - GitHub Actions execution: Approved.
 - Quality gate failure detection: Approved.
-
 
 ---
 
