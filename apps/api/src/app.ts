@@ -1,4 +1,3 @@
-
 import Fastify from "fastify";
 
 export function buildApp() {
