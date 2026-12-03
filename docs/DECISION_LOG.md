@@ -1,0 +1,105 @@
+
+# ConstructQA — Engineering Decision Log
+
+This document records significant engineering decisions, their
+rationale, trade-offs, and validation requirements.
+
+## ADR-001 — TypeScript End-to-End
+
+- Date: 2026-12-03
+- Status: Accepted
+
+### Context
+
+ConstructQA requires a web interface, a backend API, a validation
+engine, and an AI integration layer.
+
+### Alternatives
+
+- TypeScript for frontend and backend.
+- Python backend with TypeScript frontend.
+
+### Decision
+
+Use TypeScript across the application.
+
+### Rationale
+
+- Existing familiarity with TypeScript and Playwright.
+- Shared types between frontend and backend.
+- Reduced context switching.
+- Simplified development and maintenance.
+
+### Trade-offs
+
+Python offers a broader ecosystem for certain AI and ML tasks.
+However, the MVP does not require custom model training.
+
+---
+
+## ADR-002 — Deterministic Validation Before AI
+
+- Date: 2026-12-03
+- Status: Accepted
+
+### Context
+
+Some construction issue quality checks can be performed without
+artificial intelligence.
+
+### Decision
+
+Implement deterministic validation before integrating an LLM.
+
+### Rationale
+
+- Predictable and reproducible behavior.
+- Reduced dependency on external AI services.
+- Lower operational costs.
+- Independent testing of business rules.
+- A baseline for evaluating the additional value of AI.
+
+### Trade-offs
+
+Deterministic rules cannot fully interpret ambiguous natural
+language or identify semantic similarities.
+
+---
+
+## ADR-003 — Synthetic JSON Data for the MVP
+
+- Date: 2026-12-03
+- Status: Accepted
+
+### Context
+
+The initial application requires construction project data,
+document references, and existing issue records.
+
+### Decision
+
+Use synthetic JSON fixtures instead of a database for the
+initial MVP.
+
+### Rationale
+
+- Reduced infrastructure complexity.
+- Reproducible test scenarios.
+- No exposure of confidential construction data.
+- Faster development and evaluation.
+
+### Trade-offs
+
+Limited persistence and scalability. A database may be
+introduced in a future version if justified.
+
+---
+
+## Pending Decisions
+
+- Backend framework.
+- Repository architecture.
+- LLM provider and model.
+- Duplicate detection strategy.
+- Deployment platform.
+- AI usage and spending limits.
