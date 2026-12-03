@@ -11,6 +11,6 @@ export function buildApp() {
       service: "constructqa-api",
     };
   });
-
+  const unusedVariable = 123;
   return app;
 }
