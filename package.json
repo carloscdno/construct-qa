@@ -1,0 +1,20 @@
+
+{
+  "name": "constructqa",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AI-assisted quality assurance for construction workflows.",
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present"
+  }
+}
