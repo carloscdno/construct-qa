@@ -3,9 +3,7 @@ export interface HealthResponse {
   service: string;
 }
 
-export async function getHealth(
-  signal?: AbortSignal,
-): Promise<HealthResponse> {
+export async function getHealth(signal?: AbortSignal): Promise<HealthResponse> {
   const response = await fetch("/api/health", { signal });
 
   if (!response.ok) {

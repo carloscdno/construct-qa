@@ -27,16 +27,16 @@ Out of scope: structural safety assessment, regulatory compliance certification,
 
 ## 5. Functional requirements and acceptance criteria
 
-| ID | Requirement | Acceptance criterion |
-|---|---|---|
-| FR-01 | Submit issue details | Valid input is accepted; malformed input returns actionable validation errors. |
-| FR-02 | Check completeness | Missing required fields are identified individually; the AI cannot override deterministic findings. |
-| FR-03 | Check references | Unknown project/document references and mismatched revisions are flagged against supplied records. |
-| FR-04 | Extract information | The LLM returns schema-valid structured observations grounded in supplied text; unknown values remain unknown. |
+| ID    | Requirement                   | Acceptance criterion                                                                                                               |
+| ----- | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| FR-01 | Submit issue details          | Valid input is accepted; malformed input returns actionable validation errors.                                                     |
+| FR-02 | Check completeness            | Missing required fields are identified individually; the AI cannot override deterministic findings.                                |
+| FR-03 | Check references              | Unknown project/document references and mismatched revisions are flagged against supplied records.                                 |
+| FR-04 | Extract information           | The LLM returns schema-valid structured observations grounded in supplied text; unknown values remain unknown.                     |
 | FR-05 | Identify potential duplicates | Candidates are limited to the same project and linked to existing issue IDs; similar wording alone does not establish duplication. |
-| FR-06 | Present assessment | Findings show category, explanation, evidence and suggested action; deterministic and AI findings are distinguishable. |
-| FR-07 | Support human review | Users can revise and reassess; AI suggestions never automatically approve or merge issues. |
-| FR-08 | Handle AI failures | Timeout, invalid output or provider failure produces a clear degraded status while preserving deterministic results. |
+| FR-06 | Present assessment            | Findings show category, explanation, evidence and suggested action; deterministic and AI findings are distinguishable.             |
+| FR-07 | Support human review          | Users can revise and reassess; AI suggestions never automatically approve or merge issues.                                         |
+| FR-08 | Handle AI failures            | Timeout, invalid output or provider failure produces a clear degraded status while preserving deterministic results.               |
 
 ## 6. Non-functional requirements
 
@@ -61,7 +61,7 @@ Measure field extraction accuracy, duplicate precision and recall, unsupported f
 
 ## 9. AI-assisted development transparency
 
-This project is intended to demonstrate ownership and responsible AI-assisted delivery, not unaided coding or advanced ML expertise. I'll record actual AI contributions, human decisions, corrections, verification evidence and unresolved limitations. 
+This project is intended to demonstrate ownership and responsible AI-assisted delivery, not unaided coding or advanced ML expertise. I'll record actual AI contributions, human decisions, corrections, verification evidence and unresolved limitations.
 
 ## 10. Definition of done
 

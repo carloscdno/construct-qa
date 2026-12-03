@@ -40,8 +40,6 @@ describe("GET /api/health", () => {
       url: "/api/health",
     });
 
-    expect(response.headers["content-type"]).toContain(
-      "application/json"
-    );
+    expect(response.headers["content-type"]).toContain("application/json");
   });
 });

@@ -1,4 +1,3 @@
-
 # ConstructQA — Engineering Decision Log
 
 This document records significant engineering decisions, their
@@ -93,7 +92,6 @@ initial MVP.
 Limited persistence and scalability. A database may be
 introduced in a future version if justified.
 
-
 ## ADR-004 — Frontend and Backend Communication
 
 - Status: Accepted
@@ -128,7 +126,6 @@ Pending review and approval.
 - Frontend build: Approved.
 - Backend regression tests: Passed.
 - Frontend smoke testing: Passed.
-
 
 ---
 

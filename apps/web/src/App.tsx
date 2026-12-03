@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { getHealth } from "./api/health";
 import type { HealthResponse } from "./api/health";
@@ -7,11 +6,9 @@ import "./App.css";
 type ConnectionState = "loading" | "online" | "offline";
 
 function App() {
-  const [connection, setConnection] =
-    useState<ConnectionState>("loading");
+  const [connection, setConnection] = useState<ConnectionState>("loading");
 
-  const [health, setHealth] =
-    useState<HealthResponse | null>(null);
+  const [health, setHealth] = useState<HealthResponse | null>(null);
 
   const [attempt, setAttempt] = useState(0);
 
@@ -56,20 +53,14 @@ function App() {
         <section className="welcome">
           <p className="eyebrow">WORKSPACE / OVERVIEW</p>
           <h2>Welcome to ConstructQA</h2>
-          <p>
-            AI-assisted quality assurance for construction
-            workflows.
-          </p>
+          <p>AI-assisted quality assurance for construction workflows.</p>
         </section>
 
         <section className="card">
           <div className="card-header">
             <h3>System status</h3>
 
-            <span
-              className={`status ${connection}`}
-              role="status"
-            >
+            <span className={`status ${connection}`} role="status">
               {connection === "loading" && "Checking"}
               {connection === "online" && "Operational"}
               {connection === "offline" && "Unavailable"}
@@ -77,13 +68,10 @@ function App() {
           </div>
 
           <p className="muted">Backend service</p>
-          <strong>
-            {health?.service ?? "constructqa-api"}
-          </strong>
+          <strong>{health?.service ?? "constructqa-api"}</strong>
 
           <p className="message">
-            {connection === "loading" &&
-              "Checking backend availability..."}
+            {connection === "loading" && "Checking backend availability..."}
 
             {connection === "online" &&
               "Successfully connected to the backend API."}
