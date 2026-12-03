@@ -93,12 +93,47 @@ initial MVP.
 Limited persistence and scalability. A database may be
 introduced in a future version if justified.
 
+
+## ADR-004 — Frontend and Backend Communication
+
+- Status: Accepted
+
+### Context
+
+The frontend and backend run on different ports during
+local development.
+
+### Decision
+
+Use the Vite development proxy to forward /api requests
+to the Fastify backend.
+
+### Rationale
+
+- Simplifies local development.
+- Avoids hardcoded backend URLs in frontend components.
+- Avoids cross-origin browser requests during development.
+
+### Trade-offs
+
+The development proxy does not configure production routing.
+Production infrastructure will require a separate decision.
+
+### Human Decision
+
+Pending review and approval.
+
+### Verification
+
+- Frontend build: Approved.
+- Backend regression tests: Passed.
+- Frontend smoke testing: Passed.
+
+
 ---
 
 ## Pending Decisions
 
-- Backend framework.
-- Repository architecture.
 - LLM provider and model.
 - Duplicate detection strategy.
 - Deployment platform.
