@@ -127,6 +127,59 @@ Pending review and approval.
 - Backend regression tests: Passed.
 - Frontend smoke testing: Passed.
 
+
+## ADR-005 — Automated Quality Gates and Continuous Integration
+
+- Date: 2026-12-03
+- Status: Accepted
+
+### Context
+
+ConstructQA is developed with substantial AI assistance.
+Generated code requires consistent and reproducible
+quality verification.
+
+### Decision
+
+Centralize ESLint and Prettier configuration at the
+repository root.
+
+Use GitHub Actions to automatically execute:
+
+- Static code analysis.
+- Formatting verification.
+- Application builds.
+- Automated tests.
+
+### Rationale
+
+- Detect defects earlier in the development lifecycle.
+- Maintain consistent coding standards across workspaces.
+- Reduce manual verification effort.
+- Provide reproducible evidence of code quality.
+- Reduce the risk of integrating defective AI-generated code.
+
+### Trade-offs
+
+- Additional configuration and maintenance.
+- Longer feedback cycles as the test suite grows.
+- Static analysis and passing tests do not guarantee
+  the absence of defects.
+
+### Human Decision
+
+Pending review and approval.
+
+### Verification
+
+- ESLint: Approved.
+- Prettier: Approved.
+- Application builds: Approved.
+- Automated tests: Approved.
+- GitHub Actions execution: Approved.
+- Quality gate failure detection: Approved.
+
+
 ---
 
 ## Pending Decisions
