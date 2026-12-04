@@ -230,6 +230,106 @@ to allow incomplete issue drafts to be assessed.
 - Global quality checks: Passed.
 - CI execution: Passed.
 
+
+## ADR-007 — Issue Draft and Historical Issue Separation
+
+- Date: 2026-12-04
+- Status: Accepted
+
+### Context
+
+ConstructQA must assess incomplete issue reports without
+rejecting them before business validation can occur.
+
+Historical issues serve as project context for future
+duplicate detection.
+
+### Decision
+
+Define separate IssueDraft and ConstructionIssue schemas.
+
+IssueDraft permits missing or blank business-required fields.
+
+ConstructionIssue requires the minimum fields needed to
+represent an existing project issue.
+
+Document references and evidence metadata are optional.
+
+### Rationale
+
+- Separate structural validation from business validation.
+- Support assessment of incomplete reports.
+- Maintain consistent historical issue data.
+- Avoid unnecessary mandatory information.
+
+### Trade-offs
+
+- Additional schemas to maintain.
+- Business rules must explicitly check missing information.
+- Evidence metadata does not verify actual file contents.
+
+### Verification
+
+- Schema compilation: Passed.
+- Schema tests: Passed.
+- Global quality checks: Passed.
+- CI execution: Pending.
+
+
+## ADR-008 — Explainable Findings and AI Authority Boundaries
+
+- Date: 2026-12-04
+- Status: Accepted
+
+### Context
+
+ConstructQA combines deterministic validation with
+probabilistic AI-assisted analysis.
+
+Assessment results must distinguish their sources and
+communicate limitations.
+
+### Decision
+
+Use structured findings with stable codes, severity,
+category, source, evidence, and recommendations.
+
+Restrict AI findings to WARNING and INFO severity.
+
+Derive assessment status from finding severity.
+
+Track AI analysis status separately from assessment status.
+
+Preserve deterministic findings when AI analysis fails.
+
+Require related issue identifiers for potential duplicates.
+
+Do not introduce an arbitrary numerical quality score.
+
+### Rationale
+
+- Maintain human control over assessment decisions.
+- Prevent AI findings from overriding deterministic rules.
+- Improve traceability and testability.
+- Support graceful degradation.
+- Avoid misleading approval or certification claims.
+
+### Trade-offs
+
+- Additional cross-field validation.
+- Finding codes require maintenance.
+- Schema validation cannot establish factual accuracy.
+- Contextual verification is still required.
+
+### Verification
+
+- Finding schema tests: Passed.
+- Assessment status tests: Passed.
+- AI failure handling contract tests: Passed.
+- Global quality checks: Passed.
+- CI execution: Pending.
+
+
 ---
 
 ## Pending Decisions
