@@ -12,7 +12,7 @@
     "node": ">=24 <25"
   },
   "scripts": {
-    "build": "npm run build --workspaces --if-present",
+    "build": "npm run build -w @constructqa/shared && npm run build -w @constructqa/api && npm run build -w @constructqa/web",
     "test": "npm run test --workspaces --if-present",
     "lint": "eslint . --max-warnings 0",
     "lint:fix": "eslint . --fix",
