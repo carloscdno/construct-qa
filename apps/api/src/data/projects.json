@@ -1,0 +1,267 @@
+{
+  "projects": [
+    {
+      "id": "PRJ-001",
+      "name": "Riverside Residential Complex",
+      "description": "Residential development consisting of two multi-story buildings."
+    },
+    {
+      "id": "PRJ-002",
+      "name": "Northpoint Business Center",
+      "description": "Multi-story commercial office development."
+    }
+  ],
+  "locations": [
+    {
+      "id": "LOC-001",
+      "projectId": "PRJ-001",
+      "building": "Building A",
+      "level": "Level 03",
+      "zone": "Unit 301"
+    },
+    {
+      "id": "LOC-002",
+      "projectId": "PRJ-001",
+      "building": "Building A",
+      "level": "Level 03",
+      "zone": "Unit 302"
+    },
+    {
+      "id": "LOC-003",
+      "projectId": "PRJ-001",
+      "building": "Building A",
+      "level": "Level 01",
+      "zone": "Lobby"
+    },
+    {
+      "id": "LOC-004",
+      "projectId": "PRJ-001",
+      "building": "Building A",
+      "level": "Basement 01",
+      "zone": "Electrical Room"
+    },
+    {
+      "id": "LOC-005",
+      "projectId": "PRJ-001",
+      "building": "Building B",
+      "level": "Level 01",
+      "zone": "Mechanical Room"
+    },
+    {
+      "id": "LOC-006",
+      "projectId": "PRJ-001",
+      "building": "Building B",
+      "level": "Level 02",
+      "zone": "Corridor"
+    },
+    {
+      "id": "LOC-007",
+      "projectId": "PRJ-002",
+      "building": "Main Building",
+      "level": "Level 03",
+      "zone": "Restroom"
+    },
+    {
+      "id": "LOC-008",
+      "projectId": "PRJ-002",
+      "building": "Main Building",
+      "level": "Level 01",
+      "zone": "Reception"
+    },
+    {
+      "id": "LOC-009",
+      "projectId": "PRJ-002",
+      "building": "Main Building",
+      "level": "Roof",
+      "zone": "HVAC Area"
+    }
+  ],
+  "documents": [
+    {
+      "id": "DOC-001",
+      "projectId": "PRJ-001",
+      "documentNumber": "PL-103",
+      "title": "Level 03 Plumbing Layout",
+      "discipline": "PLUMBING",
+      "currentRevision": "C"
+    },
+    {
+      "id": "DOC-002",
+      "projectId": "PRJ-001",
+      "documentNumber": "AR-101",
+      "title": "Ground Floor Architectural Layout",
+      "discipline": "ARCHITECTURAL",
+      "currentRevision": "B"
+    },
+    {
+      "id": "DOC-003",
+      "projectId": "PRJ-001",
+      "documentNumber": "ST-201",
+      "title": "Structural Slab Details",
+      "discipline": "STRUCTURAL",
+      "currentRevision": "A"
+    },
+    {
+      "id": "DOC-004",
+      "projectId": "PRJ-001",
+      "documentNumber": "EL-001",
+      "title": "Basement Electrical Layout",
+      "discipline": "ELECTRICAL",
+      "currentRevision": "D"
+    },
+    {
+      "id": "DOC-005",
+      "projectId": "PRJ-001",
+      "documentNumber": "ME-101",
+      "title": "Mechanical Room Equipment Layout",
+      "discipline": "MECHANICAL",
+      "currentRevision": "B"
+    },
+    {
+      "id": "DOC-006",
+      "projectId": "PRJ-002",
+      "documentNumber": "PL-103",
+      "title": "Office Restroom Plumbing Layout",
+      "discipline": "PLUMBING",
+      "currentRevision": "A"
+    },
+    {
+      "id": "DOC-007",
+      "projectId": "PRJ-002",
+      "documentNumber": "AR-201",
+      "title": "Reception Architectural Details",
+      "discipline": "ARCHITECTURAL",
+      "currentRevision": "C"
+    },
+    {
+      "id": "DOC-008",
+      "projectId": "PRJ-002",
+      "documentNumber": "ME-301",
+      "title": "Rooftop HVAC Layout",
+      "discipline": "MECHANICAL",
+      "currentRevision": "B"
+    }
+  ],
+  "issues": [
+    {
+      "id": "ISS-001",
+      "projectId": "PRJ-001",
+      "title": "Water leakage below bathroom sink",
+      "description": "Water is dripping from the cold water pipe connection below the bathroom sink in Unit 301.",
+      "discipline": "PLUMBING",
+      "locationId": "LOC-001",
+      "status": "OPEN",
+      "createdAt": "2026-11-20T09:00:00Z",
+      "documentReference": {
+        "documentNumber": "PL-103",
+        "revision": "C"
+      },
+      "evidence": [
+        {
+          "type": "PHOTO",
+          "fileName": "unit-301-pipe-leak.jpg"
+        }
+      ]
+    },
+    {
+      "id": "ISS-002",
+      "projectId": "PRJ-001",
+      "title": "Water leakage below bathroom sink",
+      "description": "Water is dripping from the cold water pipe connection below the bathroom sink in Unit 302.",
+      "discipline": "PLUMBING",
+      "locationId": "LOC-002",
+      "status": "IN_PROGRESS",
+      "createdAt": "2026-11-21T10:00:00Z"
+    },
+    {
+      "id": "ISS-003",
+      "projectId": "PRJ-001",
+      "title": "Damaged lobby floor tiles",
+      "description": "Three floor tiles near the main lobby entrance have visible surface damage.",
+      "discipline": "ARCHITECTURAL",
+      "locationId": "LOC-003",
+      "status": "OPEN",
+      "createdAt": "2026-11-22T11:00:00Z",
+      "documentReference": {
+        "documentNumber": "AR-101",
+        "revision": "B"
+      }
+    },
+    {
+      "id": "ISS-004",
+      "projectId": "PRJ-001",
+      "title": "Electrical panel labeling missing",
+      "description": "Circuit identification labels are missing from the electrical distribution panel.",
+      "discipline": "ELECTRICAL",
+      "locationId": "LOC-004",
+      "status": "RESOLVED",
+      "createdAt": "2026-11-23T12:00:00Z",
+      "documentReference": {
+        "documentNumber": "EL-001",
+        "revision": "C"
+      }
+    },
+    {
+      "id": "ISS-005",
+      "projectId": "PRJ-001",
+      "title": "HVAC equipment vibration",
+      "description": "Unusual vibration was reported during operation of the air handling unit.",
+      "discipline": "MECHANICAL",
+      "locationId": "LOC-005",
+      "status": "IN_PROGRESS",
+      "createdAt": "2026-11-24T13:00:00Z",
+      "documentReference": {
+        "documentNumber": "ME-101",
+        "revision": "B"
+      }
+    },
+    {
+      "id": "ISS-006",
+      "projectId": "PRJ-001",
+      "title": "Visible crack in corridor wall",
+      "description": "A visible crack was reported on the corridor wall finish near the elevator entrance.",
+      "discipline": "ARCHITECTURAL",
+      "locationId": "LOC-006",
+      "status": "CLOSED",
+      "createdAt": "2026-11-25T14:00:00Z"
+    },
+    {
+      "id": "ISS-007",
+      "projectId": "PRJ-002",
+      "title": "Water leakage below bathroom sink",
+      "description": "Water is dripping from the cold water pipe connection below the bathroom sink in the Level 03 restroom.",
+      "discipline": "PLUMBING",
+      "locationId": "LOC-007",
+      "status": "OPEN",
+      "createdAt": "2026-11-26T09:00:00Z",
+      "documentReference": {
+        "documentNumber": "PL-103",
+        "revision": "A"
+      }
+    },
+    {
+      "id": "ISS-008",
+      "projectId": "PRJ-002",
+      "title": "Reception wall finish damaged",
+      "description": "Scratches were reported on the decorative wall panels behind the reception desk.",
+      "discipline": "ARCHITECTURAL",
+      "locationId": "LOC-008",
+      "status": "CLOSED",
+      "createdAt": "2026-11-27T10:00:00Z"
+    },
+    {
+      "id": "ISS-009",
+      "projectId": "PRJ-002",
+      "title": "HVAC equipment vibration",
+      "description": "Unusual vibration was reported during operation of the rooftop air handling unit.",
+      "discipline": "MECHANICAL",
+      "locationId": "LOC-009",
+      "status": "OPEN",
+      "createdAt": "2026-11-28T11:00:00Z",
+      "documentReference": {
+        "documentNumber": "ME-301",
+        "revision": "B"
+      }
+    }
+  ]
+}

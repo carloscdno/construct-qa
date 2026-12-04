@@ -51,6 +51,12 @@ export default tseslint.config(
       globals: globals.node,
     },
   },
+  {
+    files: ["apps/api/scripts/**/*.mjs"],
+    languageOptions: {
+      globals: globals.node,
+    },
+  },
 
   prettier,
 );
