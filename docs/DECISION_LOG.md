@@ -178,6 +178,58 @@ Pending review and approval.
 - GitHub Actions execution: Approved.
 - Quality gate failure detection: Approved.
 
+## ADR-006 — Shared Domain Schemas and Runtime Validation
+
+- Date: 2026-12-04
+- Status: Accepted
+
+### Context
+
+ConstructQA requires consistent data contracts across
+the frontend, backend, and future AI integration.
+
+TypeScript types alone cannot validate external data
+at runtime.
+
+### Decision
+
+Use Zod schemas as the source of truth for domain
+data structures within @constructqa/shared.
+
+Infer TypeScript types directly from these schemas.
+
+Separate structural validation from business validation
+to allow incomplete issue drafts to be assessed.
+
+### Rationale
+
+- Reduce duplicated data contracts.
+- Validate external data at runtime.
+- Support consistent frontend and backend behavior.
+- Enable independent schema testing.
+- Prepare for structured AI output validation.
+
+### Trade-offs
+
+- Additional dependency on Zod.
+- Shared package must be built before dependent packages.
+- Schema validation cannot guarantee business correctness.
+
+### Domain Assumptions
+
+- Initial scope focuses on building construction.
+- Locations use a building, level, and optional zone.
+- Documents have a known current revision.
+- Identifiers are represented as non-empty strings.
+- Discipline taxonomy is simplified for the MVP.
+
+### Verification
+
+- Shared package compilation: Passed.
+- Schema tests: Passed.
+- Global quality checks: Passed.
+- CI execution: Passed.
+
 ---
 
 ## Pending Decisions
