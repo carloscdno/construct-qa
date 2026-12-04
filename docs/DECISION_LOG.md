@@ -327,6 +327,98 @@ Do not introduce an arbitrary numerical quality score.
 - Global quality checks: Passed.
 - CI execution: Passed.
 
+## ADR-009 — Synthetic Project Context
+
+- Date: 2026-12-04
+- Status: Accepted
+
+### Context
+
+ConstructQA requires realistic project context to validate
+references and identify potential duplicate issues.
+
+### Decision
+
+Use a version-controlled JSON dataset containing two
+synthetic construction projects, their locations,
+documents and historical issues.
+
+Load and validate the dataset through the shared schemas.
+
+Verify dataset integrity using automated tests.
+
+Scope document number uniqueness to individual projects.
+
+Copy JSON assets into the compiled API output.
+
+### Rationale
+
+- Avoid confidential construction data.
+- Enable reproducible validation scenarios.
+- Test cross-project isolation.
+- Minimize infrastructure requirements.
+- Support independent data integrity verification.
+
+### Trade-offs
+
+- Limited dataset size and domain diversity.
+- No persistent storage or runtime dataset updates.
+- Manual maintenance of synthetic records.
+- No document revision history.
+
+### Verification
+
+- Dataset schema validation: Pending.
+- Data integrity tests: Pending.
+- Compiled dataset loading: Pending.
+- Global quality checks: Pending.
+- CI execution: Pending.
+
+## ADR-010 — Explicit Business Rules and Test-First Design
+
+- Date: 2026-12-04
+- Status: Accepted
+
+### Context
+
+Validation behavior must be predictable, explainable
+and independently testable before AI integration.
+
+### Decision
+
+Define a version-controlled business rules catalog
+before implementing the validation engine.
+
+Specify rule prerequisites, finding codes, categories,
+severity levels and field references.
+
+Skip dependent checks when prerequisites are missing.
+
+Define acceptance scenarios before implementation.
+
+Use exact case-sensitive reference matching.
+
+### Rationale
+
+- Establish explicit functional requirements.
+- Prevent redundant and misleading findings.
+- Support requirements-to-test traceability.
+- Enable test-driven implementation.
+- Maintain clear AI authority boundaries.
+
+### Trade-offs
+
+- Rules require ongoing maintenance.
+- Exact matching may reject alternative identifiers.
+- Initial business assumptions require future
+  validation with real users.
+
+### Verification
+
+- Business rules reviewed: Pending.
+- Acceptance scenarios reviewed: Pending.
+- Validation engine implementation: Deferred to M3.
+
 ---
 
 ## Pending Decisions
