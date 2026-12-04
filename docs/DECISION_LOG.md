@@ -230,7 +230,6 @@ to allow incomplete issue drafts to be assessed.
 - Global quality checks: Passed.
 - CI execution: Passed.
 
-
 ## ADR-007 — Issue Draft and Historical Issue Separation
 
 - Date: 2026-12-04
@@ -273,8 +272,7 @@ Document references and evidence metadata are optional.
 - Schema compilation: Passed.
 - Schema tests: Passed.
 - Global quality checks: Passed.
-- CI execution: Pending.
-
+- CI execution: Passed.
 
 ## ADR-008 — Explainable Findings and AI Authority Boundaries
 
@@ -327,8 +325,7 @@ Do not introduce an arbitrary numerical quality score.
 - Assessment status tests: Passed.
 - AI failure handling contract tests: Passed.
 - Global quality checks: Passed.
-- CI execution: Pending.
-
+- CI execution: Passed.
 
 ---
 
