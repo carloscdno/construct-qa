@@ -419,6 +419,98 @@ Use exact case-sensitive reference matching.
 - Acceptance scenarios reviewed: Pending.
 - Validation engine implementation: Deferred to M3.
 
+## ADR-011 — Modular Deterministic Validation Engine
+
+- Date: 2026-12-05
+- Status: Accepted
+
+### Context
+
+ConstructQA requires deterministic business validation
+that can be tested independently of HTTP transport
+and external AI providers.
+
+### Decision
+
+Organize validation rules into responsibility-based
+modules.
+
+Define a common ValidationRule function contract
+that receives a ValidationContext and returns
+structured findings.
+
+Provide project context through function parameters.
+
+Use pure functions where practical.
+
+Implement completeness rules using declarative
+required-field definitions.
+
+Apply incremental test-driven development.
+
+### Rationale
+
+- Separate business logic from HTTP transport.
+- Enable isolated unit testing.
+- Improve maintainability and reproducibility.
+- Reduce duplicated validation logic.
+- Preserve deterministic behavior before AI integration.
+
+### Trade-offs
+
+- Additional modules and shared contracts.
+- Context must be provided by the caller.
+- Different rule groups may require different
+  implementation strategies.
+
+### Verification
+
+- RED phase observed: Passed.
+- GREEN phase observed: Passed.
+- Refactoring regression checks: Passed.
+- Global quality checks: Passed.
+- CI execution: Passed.
+
+## ADR-012 — Static Type Checking of Automated Tests
+
+- Date: 2026-12-05
+- Status: Accepted
+
+### Context
+
+Vitest execution does not necessarily perform
+complete TypeScript type checking.
+
+Existing production build configurations exclude
+automated test files.
+
+### Decision
+
+Introduce dedicated TypeScript configurations
+for API and shared-package tests.
+
+Run static type checking as part of local
+quality checks and continuous integration.
+
+### Rationale
+
+- Detect incorrect test data contracts.
+- Improve confidence in parameterized tests.
+- Prevent unnoticed TypeScript errors in test files.
+
+### Trade-offs
+
+- Additional configuration files.
+- Slightly longer quality-check execution.
+- Existing test code may require corrections.
+
+### Verification
+
+- API test type checking: Passed.
+- Shared test type checking: Passed.
+- Local quality checks: Passed.
+- CI execution: Passed.
+
 ---
 
 ## Pending Decisions
