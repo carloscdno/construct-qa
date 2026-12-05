@@ -511,6 +511,72 @@ quality checks and continuous integration.
 - Local quality checks: Passed.
 - CI execution: Passed.
 
+
+## ADR-013 — Contextual Reference Validation
+
+- Date: 2026-12-05
+- Status: Accepted
+
+### Context
+
+ConstructQA must distinguish missing references,
+unknown references and inconsistent relationships
+between existing construction entities.
+
+Project and location existence checks are independent,
+while relationship validation requires both entities
+to exist.
+
+### Decision
+
+Implement BR-006, BR-007 and BR-008 in a dedicated
+reference validation module.
+
+Resolve project and location identifiers against the
+supplied dataset.
+
+Evaluate project and location existence independently.
+
+Evaluate location ownership only when both referenced
+entities exist.
+
+Use exact, case-sensitive identifier matching after
+schema normalization.
+
+Introduce a shared factory function for constructing
+deterministic findings.
+
+Apply decision table testing to reference validation.
+
+### Rationale
+
+- Prevent misleading and redundant findings.
+- Preserve independent rule execution.
+- Improve contextual accuracy.
+- Maintain reproducible validation behavior.
+- Reduce duplicated finding construction.
+- Provide traceability between business rules and tests.
+
+### Trade-offs
+
+- Linear dataset searches are sufficient for the
+  current synthetic dataset but may require optimization
+  for larger datasets.
+- Reference validation depends on dataset integrity.
+- The finding factory provides compile-time contracts
+  but does not perform runtime schema validation.
+
+### Verification
+
+- RED phase observed: Passed.
+- GREEN phase observed: Passed.
+- Refactoring regression checks: Passed.
+- Decision table scenarios: Passed.
+- Static type checking: Passed.
+- Global quality checks: Passed.
+- CI execution: Passed.
+
+
 ---
 
 ## Pending Decisions
