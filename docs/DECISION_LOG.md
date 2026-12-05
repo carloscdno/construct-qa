@@ -650,6 +650,74 @@ consistency checks into private helper functions.
 - Global quality checks: Passed.
 - CI execution: Passed.
 
+
+## ADR-015 — Evidence Metadata Validation
+
+- Date: 2026-12-05
+- Status: Accepted
+
+### Context
+
+Construction issue reports may benefit from
+supporting evidence such as photographs, videos
+and documents.
+
+However, the current ConstructQA MVP only accepts
+evidence metadata and does not inspect actual
+file contents.
+
+Evidence is optional and its absence must not
+prevent issue assessment.
+
+### Decision
+
+Implement BR-014 in a dedicated evidence
+validation module.
+
+Generate an informational MISSING_EVIDENCE
+finding when the evidence metadata array is empty.
+
+Accept all structurally valid evidence metadata
+types without imposing additional business rules.
+
+Evaluate evidence independently of project
+existence and other validation modules.
+
+Reuse the deterministic finding factory.
+
+Do not infer file existence, authenticity,
+technical relevance or evidence sufficiency
+from metadata.
+
+### Rationale
+
+- Preserve the optional nature of evidence.
+- Encourage better issue traceability.
+- Avoid unsupported claims about file contents.
+- Maintain separation between structural and
+  business validation.
+- Prevent unnecessary blocking findings.
+
+### Trade-offs
+
+- Evidence content cannot be verified.
+- Metadata may reference nonexistent files.
+- Evidence relevance and sufficiency require
+  human review.
+- No file upload or storage functionality
+  is included in the current MVP.
+
+### Verification
+
+- RED phase observed: Passed.
+- GREEN phase observed: Passed.
+- Refactoring review: Completed.
+  No code changes were necessary.
+- Evidence boundary scenarios: Passed.
+- Assessment status verification: Passed.
+- Global quality checks: Passed.
+- CI execution: Passed.
+
 ---
 
 ## Pending Decisions
