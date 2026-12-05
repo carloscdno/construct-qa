@@ -4,6 +4,7 @@ import type {
   ValidationFinding,
 } from "@constructqa/shared";
 import type { ValidationRule } from "../types.js";
+import { createDeterministicFinding } from "../findings.js";
 
 interface RequiredFieldRule {
   field: keyof IssueDraft;
@@ -56,17 +57,16 @@ export const validateCompleteness: ValidationRule = ({ draft }) => {
 
   for (const rule of requiredFields) {
     if (isMissing(draft[rule.field])) {
-      findings.push({
-        code: rule.code,
-        source: "DETERMINISTIC",
-        severity: "ERROR",
-        category: "COMPLETENESS",
-        field: rule.field,
-        message: rule.message,
-        recommendation: rule.recommendation,
-        evidence: [],
-        relatedIssueIds: [],
-      });
+      findings.push(
+        createDeterministicFinding({
+          code: rule.code,
+          severity: "ERROR",
+          category: "COMPLETENESS",
+          field: rule.field,
+          message: rule.message,
+          recommendation: rule.recommendation,
+        }),
+      );
     }
   }
 
