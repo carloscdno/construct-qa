@@ -575,6 +575,81 @@ Apply decision table testing to reference validation.
 - Global quality checks: Passed.
 - CI execution: Passed.
 
+## ADR-014 — Project-Scoped Document Validation
+
+- Date: 2026-12-05
+- Status: Accepted
+
+### Context
+
+Construction issue reports may reference project
+documents with incomplete information, unknown
+document numbers or inconsistent revision details.
+
+Document numbers are unique within individual
+projects rather than globally.
+
+Cross-disciplinary document references may be
+legitimate and should not automatically be treated
+as defects.
+
+### Decision
+
+Implement BR-009 through BR-013 in a dedicated
+document validation module.
+
+Evaluate document completeness independently of
+project existence.
+
+Resolve documents using the combination of
+projectId and documentNumber.
+
+Skip document consistency checks when the
+referenced document cannot be resolved.
+
+Compare revisions using exact matching after
+schema normalization.
+
+Report revision differences without inferring
+revision chronology or document obsolescence.
+
+Treat discipline differences as informational
+findings.
+
+Reuse the deterministic finding factory.
+
+Separate completeness, document resolution and
+consistency checks into private helper functions.
+
+### Rationale
+
+- Preserve project-level data isolation.
+- Prevent misleading and redundant findings.
+- Support legitimate cross-disciplinary references.
+- Avoid unsupported claims about document history.
+- Improve readability and maintainability.
+- Maintain testable deterministic behavior.
+
+### Trade-offs
+
+- No historical document revision tracking.
+- Exact matching may reject alternative reference
+  formats.
+- The current dataset cannot establish which
+  revision was applicable when an issue occurred.
+- Document lookup uses linear searches.
+
+### Verification
+
+- RED phase observed: Passed.
+- GREEN phase observed: Passed.
+- Refactoring regression checks: Passed.
+- Project isolation scenarios: Passed.
+- Finding contract validation: Passed.
+- Static type checking: Passed.
+- Global quality checks: Passed.
+- CI execution: Passed.
+
 ---
 
 ## Pending Decisions
