@@ -8,7 +8,8 @@
     "build": "tsc && node scripts/copy-assets.mjs",
     "start": "node dist/server.js",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "typecheck": "tsc --project tsconfig.test.json"
   },
   "dependencies": {
     "@constructqa/shared": "^0.1.0",
