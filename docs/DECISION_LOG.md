@@ -650,7 +650,6 @@ consistency checks into private helper functions.
 - Global quality checks: Passed.
 - CI execution: Passed.
 
-
 ## ADR-015 — Evidence Metadata Validation
 
 - Date: 2026-12-05
