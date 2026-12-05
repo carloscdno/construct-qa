@@ -806,6 +806,100 @@ rule registration.
 - Global quality checks: Passed.
 - CI execution: Passed.
 
+## ADR-017 — REST Assessment API and Error Handling
+
+- Date: 2026-12-05
+- Status: Accepted
+
+### Context
+
+The deterministic assessment engine is implemented
+and independently tested.
+
+ConstructQA requires an HTTP interface that allows
+external clients to submit issue drafts and receive
+structured assessment results.
+
+The API must distinguish structural request errors,
+business findings and unexpected internal failures.
+
+### Decision
+
+Expose the deterministic engine through:
+
+POST /api/assessments
+
+Validate incoming request bodies using
+IssueDraftSchema.safeParse before invoking the engine.
+
+Return HTTP 200 for successfully executed assessments,
+regardless of the resulting business assessment status.
+
+Return HTTP 400 for structurally invalid requests.
+
+Use a shared Zod schema for API error responses.
+
+Provide stable machine-readable error codes and
+field-level validation details.
+
+Handle known Fastify transport errors through a
+centralized error handler.
+
+Return generic HTTP 500 responses for unexpected
+internal failures without exposing exception details.
+
+Enable server-side logging in the running application.
+
+Load the synthetic dataset once per application
+instance.
+
+Allow dataset and assessment engine dependencies
+to be injected for testing.
+
+Limit request bodies to 64 KiB.
+
+Use fastify.inject for automated HTTP integration
+testing.
+
+Do not introduce assessment persistence,
+authentication or external AI dependencies.
+
+### Rationale
+
+- Maintain separation between HTTP and business logic.
+- Establish predictable API contracts.
+- Prevent invalid requests from reaching the engine.
+- Avoid exposing internal exception information.
+- Support reproducible error handling tests.
+- Reduce repeated dataset loading.
+- Prepare for future frontend integration.
+
+### Trade-offs
+
+- Assessments are not persisted.
+- No authentication or authorization is implemented.
+- The dataset remains static during application runtime.
+- The body size limit restricts future payload expansion.
+- Error handling depends on known Fastify error codes.
+- No OpenAPI specification is generated yet.
+- Rate limiting and production logging policies
+  remain outside this increment.
+
+### Verification
+
+- API error contract RED phase: Passed.
+- API error contract GREEN phase: Passed.
+- HTTP integration RED phase: Passed.
+- HTTP integration GREEN phase: Passed.
+- Refactoring regression checks: Passed.
+- Request validation: Passed.
+- HTTP error handling: Passed.
+- Engine failure isolation: Passed.
+- Manual API testing: Passed.
+- Compiled application verification: Passed.
+- Global quality checks: Passed.
+- CI execution: Passed.
+
 ---
 
 ## Pending Decisions
