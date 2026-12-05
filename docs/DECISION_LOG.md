@@ -717,6 +717,95 @@ from metadata.
 - Global quality checks: Passed.
 - CI execution: Passed.
 
+## ADR-016 — Deterministic Assessment Orchestration
+
+- Date: 2026-12-05
+- Status: Accepted
+
+### Context
+
+The fourteen deterministic business rules are
+implemented across four independent validation
+modules.
+
+ConstructQA requires a single assessment entry
+point that consolidates rule findings and produces
+a complete ValidationResult.
+
+The engine must remain independent of HTTP
+transport and AI providers.
+
+### Decision
+
+Implement assessIssue as the public entry point
+of the deterministic validation engine.
+
+Maintain a private, ordered collection of
+ValidationRule functions.
+
+Execute all rule modules sequentially and
+consolidate their findings using flatMap.
+
+Do not stop evaluation when a business ERROR
+finding is generated.
+
+Preserve rule-specific guard clauses and
+dependency checks.
+
+Derive the assessment status using the existing
+shared deriveAssessmentStatus function.
+
+Generate assessment identifiers using the native
+Node.js randomUUID function.
+
+Generate timestamps in UTC ISO 8601 format.
+
+Allow identifier and clock functions to be
+injected for reproducible testing.
+
+Set AI analysis status to NOT_REQUESTED.
+
+Validate the completed assessment using
+ValidationResultSchema.
+
+Propagate internal execution and contract errors
+to the calling layer.
+
+Do not persist assessments or introduce dynamic
+rule registration.
+
+### Rationale
+
+- Separate orchestration from business logic.
+- Preserve deterministic rule behavior.
+- Provide complete and actionable assessments.
+- Support reproducible automated tests.
+- Prevent invalid assessment results.
+- Keep the engine independent of Fastify.
+- Prepare for future AI integration.
+
+### Trade-offs
+
+- The engine expects structurally validated input.
+- Rule execution is synchronous and sequential.
+- Assessments are not persisted.
+- Metadata differs between independent executions.
+- Unexpected internal failures abort the assessment.
+- Finding order follows module execution order.
+
+### Verification
+
+- RED phase observed: Passed.
+- GREEN phase observed: Passed.
+- Refactoring regression checks: Passed.
+- Integrated rule scenarios: Passed.
+- Assessment status precedence: Approved.
+- Identifier and timestamp generation: Approved.
+- Assessment isolation: Passed.
+- Result contract validation: Passed.
+- Global quality checks: Passed.
+- CI execution: Passed.
+
 ---
 
 ## Pending Decisions
