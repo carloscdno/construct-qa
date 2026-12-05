@@ -1,0 +1,91 @@
+import type { FastifyInstance } from "fastify";
+import type { ApiErrorCode } from "@constructqa/shared";
+import { createApiError } from "./response.js";
+
+interface HttpErrorDefinition {
+  statusCode: number;
+  code: ApiErrorCode;
+  message: string;
+}
+
+const knownErrors = new Map<string, HttpErrorDefinition>([
+  [
+    "FST_ERR_CTP_INVALID_JSON_BODY",
+    {
+      statusCode: 400,
+      code: "MALFORMED_JSON",
+      message: "The request body contains malformed JSON.",
+    },
+  ],
+  [
+    "FST_ERR_CTP_EMPTY_JSON_BODY",
+    {
+      statusCode: 400,
+      code: "INVALID_REQUEST",
+      message: "The request body is missing or invalid.",
+    },
+  ],
+  [
+    "FST_ERR_CTP_INVALID_CONTENT_LENGTH",
+    {
+      statusCode: 400,
+      code: "INVALID_REQUEST",
+      message: "The request body is missing or invalid.",
+    },
+  ],
+  [
+    "FST_ERR_CTP_BODY_TOO_LARGE",
+    {
+      statusCode: 413,
+      code: "PAYLOAD_TOO_LARGE",
+      message: "The request body exceeds the allowed size.",
+    },
+  ],
+  [
+    "FST_ERR_CTP_INVALID_MEDIA_TYPE",
+    {
+      statusCode: 415,
+      code: "UNSUPPORTED_MEDIA_TYPE",
+      message: "The request content type is not supported.",
+    },
+  ],
+]);
+
+function getErrorCode(error: unknown): string | undefined {
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    typeof error.code === "string"
+  ) {
+    return error.code;
+  }
+
+  return undefined;
+}
+
+export function registerErrorHandlers(app: FastifyInstance): void {
+  app.setErrorHandler((error, request, reply) => {
+    const definition = knownErrors.get(getErrorCode(error) ?? "");
+
+    if (definition) {
+      return reply
+        .code(definition.statusCode)
+        .send(createApiError(definition.code, definition.message));
+    }
+
+    request.log.error({ err: error }, "Unexpected request processing failure");
+
+    return reply
+      .code(500)
+      .send(createApiError("INTERNAL_ERROR", "An unexpected error occurred."));
+  });
+
+  app.setNotFoundHandler((_request, reply) => {
+    return reply
+      .code(404)
+      .send(
+        createApiError("NOT_FOUND", "The requested endpoint was not found."),
+      );
+  });
+}
