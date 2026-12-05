@@ -511,7 +511,6 @@ quality checks and continuous integration.
 - Local quality checks: Passed.
 - CI execution: Passed.
 
-
 ## ADR-013 — Contextual Reference Validation
 
 - Date: 2026-12-05
@@ -575,7 +574,6 @@ Apply decision table testing to reference validation.
 - Static type checking: Passed.
 - Global quality checks: Passed.
 - CI execution: Passed.
-
 
 ---
 
