@@ -1235,14 +1235,144 @@ and extracted text.
 - Local quality gates: Passed.
 - CI execution: Passed.
 
+### Coverage Review
+
+The uncovered defensive branch in apps/api/src/ai/context.ts was reviewed.
+
+Under the current validation rules, missing required fields are detected by completeness validation before reaching the secondary guard clause.
+
+The guard clause is intentionally retained to provide runtime protection and TypeScript type narrowing.
+
+No artificial mocks, coverage exclusions, or non-null assertions were introduced solely to increase coverage.
+
+The remaining coverage gap is accepted because the corresponding business validation scenarios are already covered and the configured coverage thresholds are satisfied.
+
 Actual model compliance and semantic accuracy will
 be evaluated in subsequent increments.
+
+## ADR-022 — Gemini Provider Integration
+
+- Date: 2026-12-06
+- Status: Accepted
+
+### Context
+
+ConstructQA has implemented deterministic validation,
+structured AI contracts, deterministic context
+construction, and versioned prompt construction.
+
+The application requires an external AI provider
+to perform semantic construction issue analysis.
+
+The project owner selected Google Gemini instead
+of the initially proposed OpenAI integration.
+
+### Decision
+
+Introduce a Gemini adapter implementing the existing
+provider-independent AIProvider interface.
+
+Use the official Google Gen AI TypeScript SDK and
+Gemini Developer API.
+
+Use generateContent for independent analysis requests.
+
+Use a configurable Gemini Flash-Lite model as the
+initial evaluation baseline, subject to availability.
+
+Translate application-controlled system messages
+into Gemini systemInstruction parameters.
+
+Send serialized analysis context through contents.
+
+Request structured JSON output using a dedicated
+transport JSON Schema.
+
+Preserve the shared Zod schema as the application-level
+validation contract.
+
+Keep external provider output typed as unknown until
+application validation is performed.
+
+Load credentials and model configuration through
+validated server-side environment variables.
+
+Configure an initial timeout of 30 seconds,
+a maximum output limit of 8192 tokens,
+a temperature of 0.2, and one SDK attempt.
+
+Implement local timeout enforcement and request
+cancellation using AbortController and Promise.race.
+
+Do not enable external tools.
+
+Normalize provider errors and blocked or incomplete
+generations into application-specific error codes.
+
+Expose response model metadata and token usage,
+including reported thinking tokens.
+
+Use an injected Gemini client interface for
+automated adapter tests.
+
+Keep live provider requests outside automated CI.
+
+Introduce a manually executed AI smoke test using
+synthetic construction issue data.
+
+### Rationale
+
+- Preserve provider independence.
+- Restrict generated response structure.
+- Maintain explicit instruction boundaries.
+- Support predictable failure handling.
+- Avoid external costs during automated testing.
+- Enable future latency, cost, and quality evaluation.
+- Support provider replacement without modifying
+  deterministic business validation.
+
+### Trade-offs
+
+- Transport and application schemas require
+  synchronization.
+- Model quality has not yet been formally evaluated.
+- Provider availability, pricing, and data policies
+  may change.
+- Client-level mocks do not verify final HTTP requests.
+- Local cancellation does not guarantee remote
+  processing termination.
+- Structured Outputs does not guarantee semantic
+  correctness.
+- Thinking token aggregation limits cost granularity.
+- Grounding validation remains pending.
+- Global request budgets and rate limiting remain pending.
+
+### Verification
+
+- Configuration tests: Passed.
+- Provider adapter tests: Passed.
+- Structured output request verification: Verified.
+- Error normalization: Verified.
+- Timeout and cancellation: Passed.
+- Credential isolation: Verified.
+- Controlled defect verification: Verified.
+- Live smoke test: Passed.
+- Installed SDK version: Installed.
+- Actual model version: Verified.
+- Input and output token consumption: Verified.
+- Observed latency: Verified.
+- Regression tests: Passed.
+- Coverage thresholds: Passed.
+- Local quality gates: Passed.
+- CI execution: Passed.
+
+Semantic accuracy and grounding will be verified
+in subsequent increments.
 
 ---
 
 ## Pending Decisions
 
-- LLM provider and model.
 - Duplicate detection strategy.
 - Deployment platform.
 - AI usage and spending limits.
