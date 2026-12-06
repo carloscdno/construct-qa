@@ -1140,6 +1140,106 @@ during this increment.
 - Local quality gates: Passed.
 - CI execution: Passed.
 
+
+## ADR-021 — Versioned Prompt Construction and Instruction Boundaries
+
+- Date: 2026-12-06
+- Status: Accepted
+
+### Context
+
+ConstructQA has implemented structured AI response
+contracts and deterministic analysis context
+construction.
+
+The application requires explicit, reproducible
+instructions for semantic issue analysis before
+integrating an external AI provider.
+
+Issue descriptions and historical records may
+contain misleading or malicious instructions.
+
+### Decision
+
+Introduce a versioned system prompt for construction
+issue analysis.
+
+Define provider-independent prompt message contracts.
+
+Separate application-controlled instructions from
+untrusted analysis context.
+
+Serialize the analysis context as JSON in a separate
+user message.
+
+Explicitly project authorized context and historical
+issue fields before serialization.
+
+Define semantic criteria for:
+
+- AMBIGUOUS_DESCRIPTION
+- INCONSISTENT_DESCRIPTION
+- POTENTIAL_DUPLICATE
+
+Require verbatim supporting evidence for observations.
+
+Require current-issue extraction to use explicitly
+reported information from the title and description.
+
+Represent unidentified extracted details as null.
+
+Restrict duplicate references to supplied historical
+issue identifiers.
+
+Prohibit engineering certification, autonomous
+approval, unauthorized finding metadata, and
+unsupported technical conclusions.
+
+Allow empty observation arrays when no supported
+semantic concerns are identified.
+
+Use an independent prompt version starting at 1.0.0.
+
+Write generated messages and recommendations in English
+while preserving the original language of evidence
+and extracted text.
+
+### Rationale
+
+- Maintain explicit AI responsibility boundaries.
+- Reduce accidental exposure of unrelated information.
+- Improve reproducibility of AI evaluation.
+- Support deterministic evidence validation.
+- Mitigate instruction contamination risks.
+- Preserve human authority over final decisions.
+
+### Trade-offs
+
+- Literal extraction limits semantic normalization.
+- Explicit field projection duplicates some context
+  construction responsibilities.
+- Prompt instructions do not guarantee model compliance.
+- Text-based prompt tests may be sensitive to wording.
+- Longer instructions increase input token consumption.
+- Prompt injection remains a residual risk.
+
+### Verification
+
+- Prompt construction tests: Passed.
+- Context serialization: Passed.
+- Instruction and data separation: Passed.
+- Unauthorized property exclusion: Verified.
+- Prompt requirement checks: Passed.
+- Controlled defect verification: Passed.
+- Regression tests: Passed.
+- Coverage thresholds: Verified and updated.
+- Local quality gates: Passed.
+- CI execution: Passed.
+
+Actual model compliance and semantic accuracy will
+be evaluated in subsequent increments.
+
+
 ---
 
 ## Pending Decisions

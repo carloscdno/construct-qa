@@ -21,7 +21,10 @@
     "check": "npm run lint && npm run format:check && npm run build && npm run typecheck && npm run test:coverage",
     "dev": "npm run build -w @constructqa/shared && concurrently --kill-others --names API,WEB \"npm run dev -w @constructqa/api\" \"npm run dev -w @constructqa/web\"",
     "typecheck": "npm run build -w @constructqa/shared && npm run typecheck --workspaces --if-present",
-    "test:coverage": "npm run build -w @constructqa/shared && npm run test:coverage --workspaces --if-present"
+    "test:coverage": "npm run build -w @constructqa/shared && npm run test:coverage --workspaces --if-present",
+    "coverage:api": "npm run build -w @constructqa/shared && npm test -w @constructqa/api -- --coverage",
+    "coverage:shared": "npm test -w @constructqa/shared -- --coverage",
+    "coverage": "npm run coverage:shared && npm run coverage:api"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
