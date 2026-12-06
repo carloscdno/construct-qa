@@ -36,3 +36,13 @@ export interface AIProviderResult {
 export interface AIProvider {
   analyze(request: AIProviderRequest): Promise<AIProviderResult>;
 }
+
+export type AIContextBuildResult =
+  | {
+      status: "READY";
+      context: AIAnalysisContext;
+    }
+  | {
+      status: "SKIPPED";
+      reason: string;
+    };
