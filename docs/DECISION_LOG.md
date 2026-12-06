@@ -1140,7 +1140,6 @@ during this increment.
 - Local quality gates: Passed.
 - CI execution: Passed.
 
-
 ## ADR-021 — Versioned Prompt Construction and Instruction Boundaries
 
 - Date: 2026-12-06
@@ -1238,7 +1237,6 @@ and extracted text.
 
 Actual model compliance and semantic accuracy will
 be evaluated in subsequent increments.
-
 
 ---
 
