@@ -24,7 +24,8 @@
     "test:coverage": "npm run build -w @constructqa/shared && npm run test:coverage --workspaces --if-present",
     "coverage:api": "npm run build -w @constructqa/shared && npm test -w @constructqa/api -- --coverage",
     "coverage:shared": "npm test -w @constructqa/shared -- --coverage",
-    "coverage": "npm run coverage:shared && npm run coverage:api"
+    "coverage": "npm run coverage:shared && npm run coverage:api",
+    "ai:smoke": "npm run build -w @constructqa/shared && npm run ai:smoke -w @constructqa/api"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
