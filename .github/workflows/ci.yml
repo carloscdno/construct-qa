@@ -45,5 +45,16 @@ jobs:
       - name: Type-check automated tests
         run: npm run typecheck
 
-      - name: Run automated tests
-        run: npm test
+      - name: Run tests and enforce coverage thresholds
+        run: npm run test:coverage
+
+      - name: Upload coverage reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-reports
+          path: |
+            apps/api/coverage/
+            packages/shared/coverage/
+          retention-days: 14
+          if-no-files-found: warn
