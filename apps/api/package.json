@@ -10,10 +10,12 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --project tsconfig.test.json",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "ai:smoke": "node --env-file=.env --import tsx scripts/ai-smoke.ts"
   },
   "dependencies": {
     "@constructqa/shared": "^0.1.0",
+    "@google/genai": "^3.7.0",
     "fastify": "^5.12.8"
   },
   "devDependencies": {
