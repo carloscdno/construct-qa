@@ -1055,6 +1055,91 @@ unchanged during this increment.
 - Local quality gates: Passed.
 - CI execution: Passed.
 
+## ADR-020 — Deterministic AI Context Construction
+
+- Date: 2026-12-06
+- Status: Accepted
+
+### Context
+
+ConstructQA has established structured AI response
+contracts and a provider-independent interface.
+
+Before invoking an external AI provider, the
+application must determine whether sufficient
+information is available and restrict the historical
+records included in the analysis context.
+
+### Decision
+
+Introduce a deterministic Context Builder that returns
+either READY with an AIAnalysisContext or SKIPPED
+with an explicit reason.
+
+Reuse existing completeness and reference validation
+rules to determine AI analysis eligibility.
+
+Skip AI analysis when required issue information is
+missing or project and location references are invalid.
+
+Allow semantic analysis when non-blocking document
+or evidence findings are present.
+
+Restrict historical issue candidates to the selected
+project.
+
+Rank historical candidates using:
+
+- Matching location: 2 points.
+- Matching discipline: 1 point.
+- Most recent creation timestamp as a tie-breaker.
+- Issue identifier as the final tie-breaker.
+
+Use a default candidate limit of 10 and an allowed
+range between 0 and 20.
+
+Apply candidate limits after project filtering and
+ranking.
+
+Retain historical issues regardless of their status.
+
+Explicitly project only the fields defined by
+AIHistoricalIssue.
+
+Do not introduce embeddings or vector databases
+during this increment.
+
+### Rationale
+
+- Preserve project-level data isolation.
+- Reduce unnecessary information sent to AI providers.
+- Maintain reproducible candidate selection.
+- Reuse established deterministic business rules.
+- Enable independent testing of context construction.
+- Avoid premature architectural complexity.
+
+### Trade-offs
+
+- Candidate ranking is heuristic rather than semantic.
+- Relevant duplicates may be excluded by the limit.
+- Candidate count does not guarantee a token budget.
+- Project filtering is not user authorization.
+- Eligibility checks may be repeated until hybrid
+  engine orchestration is implemented.
+
+### Verification
+
+- Context Builder tests: Passed.
+- Project isolation: Passed.
+- Candidate ranking: Passed.
+- Candidate limits: Passed.
+- Data projection: Passed.
+- Controlled defect verification: Passed.
+- Regression tests: Passed.
+- Coverage thresholds: Passed.
+- Local quality gates: Passed.
+- CI execution: Passed.
+
 ---
 
 ## Pending Decisions
