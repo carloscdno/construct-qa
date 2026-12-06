@@ -46,3 +46,13 @@ export type AIContextBuildResult =
       status: "SKIPPED";
       reason: string;
     };
+
+export interface AIPromptMessage {
+  role: "system" | "user";
+  content: string;
+}
+
+export interface AIPrompt {
+  version: string;
+  messages: readonly AIPromptMessage[];
+}
