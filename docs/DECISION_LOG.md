@@ -900,6 +900,83 @@ authentication or external AI dependencies.
 - Global quality checks: Passed.
 - CI execution: Passed.
 
+## ADR-018 — Acceptance Testing and Coverage Quality Gates
+
+- Date: 2026-12-05
+- Status: Accepted
+
+### Context
+
+The deterministic validation engine and its REST
+interface have been implemented.
+
+Before introducing AI capabilities, ConstructQA
+requires objective evidence that deterministic
+behavior satisfies the documented business rules.
+
+### Decision
+
+Automate the 24 predefined acceptance scenarios
+through the REST assessment endpoint.
+
+Use data-driven testing with explicit expected
+assessment statuses and finding codes.
+
+Compare complete finding collections independently
+of execution order.
+
+Maintain traceability between business rules,
+implementation modules and acceptance scenarios.
+
+Perform controlled defect verification to assess
+the ability of acceptance tests to detect regressions.
+
+Introduce Vitest V8 code coverage for the API
+and shared packages.
+
+Establish coverage thresholds after reviewing
+the initial coverage baseline.
+
+Integrate coverage enforcement into local quality
+checks and GitHub Actions.
+
+Publish coverage reports as CI artifacts.
+
+Produce a formal M3 quality assessment report and
+a Go/No-Go recommendation for AI integration.
+
+### Rationale
+
+- Verify behavior against documented requirements.
+- Improve requirements traceability.
+- Detect unexpected findings and missing findings.
+- Establish measurable regression quality gates.
+- Identify untested execution paths.
+- Preserve a stable deterministic baseline before
+  introducing probabilistic AI behavior.
+
+### Trade-offs
+
+- Some acceptance scenarios overlap with lower-level
+  automated tests.
+- Coverage instrumentation increases execution time.
+- Coverage percentages do not guarantee test quality.
+- Controlled defect verification is limited in scope.
+- Synthetic data does not establish real-world
+  product validity.
+
+### Verification
+
+- Acceptance test execution: Pending.
+- Requirements traceability review: Pending.
+- Controlled defect verification: Pending.
+- Coverage baseline: Pending.
+- Coverage thresholds: Pending.
+- Local quality checks: Pending.
+- CI execution: Pending.
+- Quality assessment report: Pending.
+- M3 Go/No-Go decision: Pending.
+
 ---
 
 ## Pending Decisions
