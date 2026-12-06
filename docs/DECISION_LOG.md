@@ -977,6 +977,84 @@ a Go/No-Go recommendation for AI integration.
 - Quality assessment report: Pending.
 - M3 Go/No-Go decision: Pending.
 
+## ADR-019 — AI Architecture and Structured Output Contracts
+
+- Date: 2026-12-06
+- Status: Accepted
+
+### Context
+
+ConstructQA has completed its deterministic validation
+engine and established a verified quality baseline.
+
+The next milestone introduces AI-assisted semantic
+analysis, structured information extraction and
+potential duplicate detection.
+
+AI-generated content must not compromise deterministic
+business rules or application-controlled decisions.
+
+### Decision
+
+Introduce a provider-independent AI integration layer.
+
+Define separate schemas for AI observations, extracted
+issue details and complete AI responses.
+
+Restrict AI observations to the following codes:
+
+- AMBIGUOUS_DESCRIPTION
+- INCONSISTENT_DESCRIPTION
+- POTENTIAL_DUPLICATE
+
+Keep finding source, severity, category and field
+mapping under application control.
+
+Require supporting evidence for AI observations.
+
+Require related issue identifiers for duplicate
+observations and prohibit them for other observations.
+
+Represent unknown extracted details explicitly as null.
+
+Reject unexpected properties through strict runtime
+validation.
+
+Treat external provider output as unknown until
+validated.
+
+Define an AIProvider interface that supports
+cancellation and optional token usage metadata.
+
+Keep existing deterministic assessment behavior
+unchanged during this increment.
+
+### Rationale
+
+- Separate probabilistic analysis from business rules.
+- Prevent unauthorized AI-generated finding metadata.
+- Reduce coupling to external AI providers.
+- Enable reproducible automated testing.
+- Support future evidence grounding and evaluation.
+- Preserve deterministic assessment reliability.
+
+### Trade-offs
+
+- Additional schemas and mapping logic are required.
+- Strict validation may reject partially useful output.
+- Output length limits are initially provisional.
+- Schema validation does not establish factual accuracy.
+- Provider-specific capabilities require adapters.
+
+### Verification
+
+- AI contract tests: Passed.
+- Static type checking: Passed.
+- Existing regression tests: Passed.
+- Coverage thresholds: Passed.
+- Local quality gates: Passed.
+- CI execution: Passed.
+
 ---
 
 ## Pending Decisions
