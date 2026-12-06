@@ -8,3 +8,4 @@ export * from "./schemas/finding.js";
 export * from "./schemas/validation.js";
 export * from "./schemas/dataset.js";
 export * from "./schemas/api-error.js";
+export * from "./schemas/ai.js";
