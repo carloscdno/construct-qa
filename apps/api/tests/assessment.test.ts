@@ -294,6 +294,43 @@ describe("POST /api/assessments", () => {
 
       expect(response.headers["content-type"]).toContain("application/json");
     });
+
+    it("should reject plain text content accepted by the Fastify parser", async () => {
+      const response = await app.inject({
+        method: "POST",
+        url: "/api/assessments",
+        headers: {
+          "content-type": "text/plain",
+        },
+        payload: "Water is dripping from the pipe.",
+      });
+
+      expect(response.statusCode).toBe(415);
+
+      expect(response.json()).toEqual({
+        error: {
+          code: "UNSUPPORTED_MEDIA_TYPE",
+          message: "Content-Type must be application/json.",
+        },
+      });
+    });
+
+    it("should accept application/json with a charset parameter", async () => {
+      const response = await app.inject({
+        method: "POST",
+        url: "/api/assessments",
+        headers: {
+          "content-type": "application/json; charset=utf-8",
+        },
+        payload: JSON.stringify(validDraft),
+      });
+
+      expect(response.statusCode).toBe(200);
+
+      const result = ValidationResultSchema.parse(response.json());
+
+      expect(result.status).toBe("NO_BLOCKING_FINDINGS");
+    });
   });
 
   describe("isolation and error handling", () => {
