@@ -1463,6 +1463,402 @@ Defer hybrid assessment orchestration to M4.6.
 
 Semantic evaluation remains pending until M4.8.
 
+## ADR-024 — Hybrid Assessment Orchestration
+
+- Date: 2026-12-07
+- Status: Accepted
+- Milestone: M4.6
+
+### Context
+
+ConstructQA has independent components for deterministic
+validation, AI context construction, prompt generation,
+Gemini integration and AI output validation.
+
+These components must be orchestrated without making
+deterministic assessment availability dependent on an
+external AI provider.
+
+The application must preserve deterministic findings
+when AI analysis is unavailable, unsuccessful,
+cancelled or not requested.
+
+The application must also maintain authority over
+finding severity, assessment status and the acceptance
+of AI-generated information.
+
+### Decision
+
+Introduce an asynchronous hybrid assessment engine
+that composes the existing deterministic engine.
+
+Retain the existing synchronous deterministic engine
+as an independent application component.
+
+Execute deterministic validation before optional
+AI analysis.
+
+Disable AI analysis by default to prevent unintended
+external requests and API costs.
+
+Use dependency injection for AI providers to maintain
+provider independence and support reproducible testing.
+
+Use the existing AI Context Builder to determine
+analysis eligibility and construct authorized context.
+
+Skip AI analysis when required issue information
+is incomplete, project or location references are
+invalid, or no provider is configured.
+
+Validate provider output against the same context
+supplied to the provider.
+
+Reject the entire AI response when schema or
+grounding validation fails.
+
+Preserve deterministic findings when AI analysis
+is skipped, cancelled, rejected or unsuccessful.
+
+Append validated AI findings after deterministic
+findings.
+
+Derive the final assessment status from consolidated
+findings using the existing shared
+deriveAssessmentStatus function.
+
+Expose validated extracted details inside aiAnalysis
+only when AI analysis is completed.
+
+Keep extracted details optional in the shared
+response contract for backward compatibility.
+
+The hybrid engine must provide validated extracted
+details for every completed AI analysis.
+
+Do not use extracted details to overwrite the
+original issue draft.
+
+Preserve the original assessment identifier
+and timestamp throughout orchestration.
+
+Forward cancellation signals to the AI provider
+and discard responses received after cancellation.
+
+Retain the existing deterministic API endpoint
+until hybrid API integration is implemented in M4.7.
+
+### AI Analysis States
+
+The hybrid engine supports four AI analysis states.
+
+#### NOT_REQUESTED
+
+AI analysis was not explicitly enabled.
+
+The deterministic assessment is returned unchanged.
+
+#### SKIPPED
+
+AI analysis was requested but required preconditions
+were not satisfied.
+
+The provider is not invoked.
+
+The deterministic assessment remains available
+with an explanatory reason.
+
+#### COMPLETED
+
+The provider returned a response that passed
+application schema and grounding validation.
+
+Validated extracted details and accepted AI findings
+are included in the assessment result.
+
+A completed response may contain zero observations.
+
+#### FAILED
+
+AI analysis was requested but could not produce
+an acceptable result because of provider rejection,
+cancellation or invalid output.
+
+No AI findings or extracted details are accepted.
+
+The deterministic assessment remains available
+with an explanatory reason.
+
+### Error Handling Strategy
+
+Restrict provider exception handling to the
+provider invocation boundary.
+
+Convert provider exceptions into safe AI analysis
+failure results without exposing raw provider
+error messages.
+
+Use generic failure reasons to avoid exposing
+credentials, infrastructure details or other
+potentially sensitive information.
+
+Unexpected application exceptions outside the
+provider invocation boundary must propagate.
+
+Do not silently classify deterministic engine,
+context construction, output validation or result
+consolidation defects as provider failures.
+
+Do not introduce additional provider retries
+or independent network timeout handling in
+the hybrid engine.
+
+Timeout handling remains the responsibility
+of the provider implementation.
+
+### Rationale
+
+- Preserve deterministic assessment availability.
+- Maintain separation of responsibilities.
+- Maintain provider independence.
+- Keep AI analysis explicitly optional.
+- Prevent unintended external requests and costs.
+- Prevent unvalidated AI output from affecting results.
+- Preserve deterministic finding authority.
+- Maintain application-controlled assessment status.
+- Support reproducible integration tests.
+- Separate provider failures from application defects.
+- Maintain backward compatibility with existing
+  deterministic assessments.
+- Support graceful degradation when external
+  AI services are unavailable.
+
+### Alternatives Considered
+
+#### Replace the Deterministic Engine
+
+Modify the existing deterministic engine to execute
+AI analysis directly.
+
+Rejected because this would introduce asynchronous
+behavior and external provider dependencies into
+an otherwise independent application component.
+
+#### Always Execute AI Analysis
+
+Automatically invoke the AI provider for every
+assessment.
+
+Rejected because this would introduce unnecessary
+external requests, latency, costs and availability
+dependencies.
+
+#### Partial Acceptance of AI Responses
+
+Accept individually valid observations from an
+otherwise invalid AI response.
+
+Rejected for the current MVP because partial
+acceptance would introduce additional complexity
+and make response integrity more difficult
+to evaluate.
+
+#### Duplicate Eligibility Optimization
+
+Reuse deterministic findings to avoid executing
+eligibility rules more than once.
+
+Deferred because the current dataset is small
+and no measured performance issue justifies
+additional coupling or refactoring.
+
+### Testing Strategy
+
+Use simulated AI providers to verify hybrid
+assessment orchestration without requiring
+external API requests.
+
+Automated tests cover:
+
+- Deterministic-only assessments.
+- AI execution eligibility.
+- Missing provider configuration.
+- Historical candidate limits.
+- Provider context isolation.
+- Cancellation signal forwarding.
+- Successful AI analysis.
+- Completed analysis without observations.
+- Validated extracted details.
+- Finding consolidation.
+- Assessment status recalculation.
+- Provider failure degradation.
+- Invalid AI output rejection.
+- Raw provider error message protection.
+- Cancellation behavior.
+- Application error propagation.
+- Assessment metadata preservation.
+- Input immutability.
+- Assessment isolation.
+- Final response schema compliance.
+
+Extend shared contract tests to verify that
+extracted details are accepted only for completed
+AI analysis.
+
+Use controlled defects to verify that automated
+tests detect violations of critical orchestration
+rules.
+
+### Smoke Test Strategy
+
+Maintain separate smoke tests for provider-level
+integration and hybrid assessment orchestration.
+
+Provider-level smoke test:
+
+- File: apps/api/scripts/ai-smoke.ts
+- Command: npm run ai:smoke
+
+Hybrid assessment smoke test:
+
+- File: apps/api/scripts/hybrid-smoke.ts
+- Command: npm run hybrid:smoke
+
+Use native Node.js assertions to verify hybrid
+smoke test outcomes without introducing additional
+dependencies.
+
+Execute the following scenarios:
+
+| ID     | Scenario                      | Expected AI status |
+| ------ | ----------------------------- | ------------------ |
+| HS-001 | Real Gemini integration       | COMPLETED          |
+| HS-002 | Deterministic-only assessment | NOT_REQUESTED      |
+| HS-003 | Incomplete issue assessment   | SKIPPED            |
+| HS-004 | Simulated provider failure    | FAILED             |
+
+Execute one real Gemini request and simulate
+the remaining scenarios locally.
+
+Use a deterministic assessment as the baseline
+for finding preservation checks.
+
+Verify that the provider is not invoked when
+AI analysis is disabled or the issue is ineligible.
+
+Validate every final assessment against the
+shared ValidationResultSchema.
+
+After successful initialization, attempt all
+four scenarios even if an individual scenario
+fails.
+
+Return a non-zero process exit code when any
+smoke test scenario fails.
+
+Keep live provider verification outside the
+default CI pipeline to avoid external service
+dependencies, credential requirements and
+uncontrolled API costs.
+
+Include TypeScript smoke test scripts in the
+existing API type-checking configuration.
+
+Smoke test success demonstrates integration
+functionality, not AI semantic accuracy.
+
+### Trade-offs
+
+- Some deterministic eligibility rules execute twice.
+- Generic failure reasons reduce public diagnostic detail.
+- Strict rejection may discard otherwise useful AI findings.
+- Provider cancellation remains cooperative.
+- Extracted details remain optional in the shared
+  response contract for backward compatibility.
+- Assessment timestamps represent initial assessment
+  creation rather than AI analysis completion.
+- The public assessment result does not expose
+  detailed token usage or latency measurements.
+- No automatic provider fallback is implemented.
+- Valid Gemini configuration is required to initialize
+  the hybrid smoke test, including its simulated scenarios.
+
+Repeated eligibility checks will be reconsidered
+when performance measurements justify optimization.
+
+### Consequences
+
+ConstructQA can execute deterministic assessments
+independently of AI provider availability.
+
+AI analysis becomes an optional enhancement rather
+than a mandatory assessment dependency.
+
+Validated AI findings can increase the assessment
+review requirements but cannot override deterministic
+findings or assign ERROR severity.
+
+A failed or skipped AI analysis does not invalidate
+the deterministic assessment.
+
+The assessment result explicitly communicates
+whether AI analysis was requested, skipped,
+completed or unsuccessful.
+
+A NO_BLOCKING_FINDINGS assessment does not represent
+engineering approval or construction safety
+certification.
+
+Completed AI analysis does not establish semantic
+accuracy.
+
+The hybrid engine is available at the application
+layer, while HTTP integration remains deferred
+to M4.7.
+
+Formal AI quality evaluation remains deferred
+to M4.8.
+
+### Related Documentation
+
+- docs/PROJECT_BRIEF.md
+- docs/BUSINESS_RULES.md
+- docs/AI_OUTPUT_VALIDATION_RULES.md
+- docs/HYBRID_ASSESSMENT_RULES.md
+
+### Verification
+
+- Shared contract tests: Passed.
+- Hybrid engine tests: Passed.
+- Deterministic-only behavior: Verified.
+- AI eligibility checks: Verified.
+- Missing provider configuration: Verified.
+- Provider context isolation: Verified.
+- Historical candidate limits: Verified.
+- Successful AI analysis: Passed.
+- Extracted details validation: Passed.
+- Finding consolidation: Passed.
+- Assessment status recalculation: Passed.
+- Provider failure degradation: Verified.
+- Invalid AI output rejection: Verified.
+- Raw provider error message protection: Verified.
+- Cancellation behavior: Verified.
+- Application error propagation: Verified.
+- Assessment metadata preservation: Verified.
+- Input immutability: Passed.
+- Assessment isolation: Passed.
+- Controlled defects: Passed.
+- HS-001 — Real Gemini integration: Passed.
+- HS-002 — Deterministic-only assessment: Passed.
+- HS-003 — Incomplete issue assessment: Passed.
+- HS-004 — Graceful degradation: Passed.
+- Smoke test type checking: Passed.
+- Full regression tests: Passed.
+- Total automated tests: Passed.
+- Coverage thresholds: Passed.
+- Local quality gates: Passed.
+- CI execution: Passed.
+
 ---
 
 ## Pending Decisions
