@@ -1,6 +1,6 @@
 # ConstructQA AI Evaluation Plan
 
-- Version: 0.1.0
+- Version: 0.2.0
 - Milestone: M4.8
 - Status: Accepted
 
@@ -98,3 +98,21 @@ Model responses may vary across repeated executions.
 
 Evaluation does not establish construction safety
 or engineering approval.
+
+## Scoring Rules
+
+- Extraction uses exact matching against accepted alternatives.
+- Missing values and explicit null values are distinct.
+- Observation classification is evaluated per case and code.
+- Duplicate identifiers are evaluated using set comparison.
+- Semantic metrics include only expected and completed analyses.
+- Operational failures reduce overall pass rate and semantic coverage.
+- Undefined metrics are represented as N/A.
+- Latency percentiles use the nearest-rank method.
+- Token totals include only available usage measurements.
+
+A scenario passes when its execution status, extracted
+fields, observation codes and duplicate identifiers match
+the expected results.
+
+Scenario pass rate does not replace manual semantic review.

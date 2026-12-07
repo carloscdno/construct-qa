@@ -2183,6 +2183,36 @@ to M5.
 - Local quality gates: Passed.
 - CI execution: Passed.
 
+## ADR-026 — Deterministic AI Evaluation
+
+- Status: Accepted
+- Milestone: M4.8
+
+### Context
+
+Schema compliance and textual grounding do not establish
+semantic correctness.
+
+### Decision
+
+Use 40 synthetic, human-reviewed scenarios, split into
+24 development and 16 holdout cases. Evaluate extraction,
+classification and duplicate identifiers deterministically.
+
+### Rationale & Trade-offs
+
+This approach is reproducible and avoids LLM-as-judge
+bias. Exact matching may reject valid extraction variants,
+and synthetic data limits generalizability.
+
+### Verification
+
+- Dataset integrity tests: Passed.
+- Metrics engine tests: Passed.
+- Controlled defects: Passed.
+- Quality gates: Passed.
+- Live baseline: Passed
+
 ---
 
 ## Pending Decisions
