@@ -2199,6 +2199,10 @@ Use 40 synthetic, human-reviewed scenarios, split into
 24 development and 16 holdout cases. Evaluate extraction,
 classification and duplicate identifiers deterministically.
 
+Reuse the hybrid assessment engine through an
+instrumented provider. Execute scenarios sequentially
+with explicit execution and token limits.
+
 ### Rationale & Trade-offs
 
 This approach is reproducible and avoids LLM-as-judge
@@ -2212,6 +2216,9 @@ and synthetic data limits generalizability.
 - Controlled defects: Passed.
 - Quality gates: Passed.
 - Live baseline: Passed
+- Provider instrumentation tests: Passed.
+- Evaluation runner tests: Passed.
+- Execution limits and cancellation: Passed.
 
 ---
 

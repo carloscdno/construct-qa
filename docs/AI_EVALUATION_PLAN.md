@@ -1,6 +1,6 @@
 # ConstructQA AI Evaluation Plan
 
-- Version: 0.2.0
+- Version: 0.3.0
 - Milestone: M4.8
 - Status: Accepted
 
@@ -116,3 +116,23 @@ fields, observation codes and duplicate identifiers match
 the expected results.
 
 Scenario pass rate does not replace manual semantic review.
+
+## Runner Execution Controls
+
+The runner uses the existing hybrid assessment engine
+with an instrumented AI provider.
+
+- Scenarios execute sequentially.
+- Case and provider call limits restrict execution.
+- Token limits are checked between scenarios.
+- Unknown token usage stops further execution.
+- Cancellation preserves completed scenario records.
+- Raw provider output is retained for synthetic evaluation.
+- Provider and assessment latency are measured separately.
+- Partial runs report executed and remaining cases.
+
+Token limits are soft limits and may be exceeded by
+the final provider response.
+
+Provider call counts represent application-level calls,
+not necessarily individual network attempts.
