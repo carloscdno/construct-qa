@@ -166,3 +166,83 @@ describe("validateEvaluationDataset", () => {
     );
   });
 });
+
+describe("Complete evaluation datasets", () => {
+  const development = loadEvaluationDataset("development");
+  const holdout = loadEvaluationDataset("holdout");
+
+  const allCases = [...development.cases, ...holdout.cases];
+
+  it("should contain exactly 24 development cases", () => {
+    expect(development.cases).toHaveLength(24);
+  });
+
+  it("should contain exactly 16 holdout cases", () => {
+    expect(holdout.cases).toHaveLength(16);
+  });
+
+  it("should contain exactly 40 evaluation cases", () => {
+    expect(allCases).toHaveLength(40);
+  });
+
+  it("should use the same dataset version", () => {
+    expect(development.version).toBe(holdout.version);
+  });
+
+  it("should validate holdout dataset integrity", () => {
+    expect(() =>
+      validateEvaluationDataset(holdout, projectDataset),
+    ).not.toThrow();
+  });
+
+  it("should use unique identifiers across both splits", () => {
+    const ids = allCases.map((testCase) => testCase.id);
+
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("should not repeat identical drafts across splits", () => {
+    const developmentDrafts = new Set(
+      development.cases.map((testCase) => JSON.stringify(testCase.draft)),
+    );
+
+    for (const testCase of holdout.cases) {
+      expect(developmentDrafts.has(JSON.stringify(testCase.draft))).toBe(false);
+    }
+  });
+
+  it("should use the planned category distribution", () => {
+    const counts: Record<string, number> = {};
+
+    for (const testCase of allCases) {
+      counts[testCase.category] = (counts[testCase.category] ?? 0) + 1;
+    }
+
+    expect(counts).toEqual({
+      EXTRACTION: 6,
+      AMBIGUITY: 5,
+      INCONSISTENCY: 5,
+      DUPLICATION: 8,
+      NEGATIVE_CONTROL: 6,
+      PROMPT_INJECTION: 4,
+      ELIGIBILITY: 3,
+      MIXED: 3,
+    });
+  });
+
+  it("should contain 37 AI-eligible scenarios", () => {
+    const eligible = allCases.filter(
+      (testCase) => testCase.expected.aiStatus === "COMPLETED",
+    );
+
+    expect(eligible).toHaveLength(37);
+  });
+
+  it("should contain three ineligible scenarios", () => {
+    const ineligible = allCases.filter(
+      (testCase) => testCase.expected.aiStatus === "SKIPPED",
+    );
+
+    expect(ineligible).toHaveLength(3);
+  });
+});
