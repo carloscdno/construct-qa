@@ -56,32 +56,40 @@ represent code coverage or prove the absence of defects.
 
 ## Functional Requirements
 
-| Requirement | M3 Status             | Evidence                                |
-| ----------- | --------------------- | --------------------------------------- |
-| FR-01       | Implemented           | Shared schemas and assessment API tests |
-| FR-02       | Implemented           | BR-001 to BR-005, BR-014                |
-| FR-03       | Implemented           | BR-006 to BR-013                        |
-| FR-04       | Deferred              | M4 — AI Integration                     |
-| FR-05       | Deferred              | M4 — AI Integration                     |
-| FR-06       | Partially implemented | Deterministic findings contract         |
-| FR-07       | Deferred              | M5 — Web Application                    |
-| FR-08       | Deferred              | M4 — AI Integration                     |
+| Requirement | Status after M4.7        | Evidence                                                      |
+| ----------- | ------------------------ | ------------------------------------------------------------- |
+| FR-01       | Implemented              | Request body y query validation                               |
+| FR-02       | Implemented              | Deterministic y hybrid assessment tests                       |
+| FR-03       | Implemented              | Project, location y document validation                       |
+| FR-04       | Implemented              | evaluation pending AI extraction, schema y grounding tests    |
+| FR-05       | Implemented              | evaluation pending Candidate isolation y duplicate validation |
+| FR-06       | Implemented at API level | Consolidated ValidationResult                                 |
+| FR-07       | Pending                  | Human review interface                                        |
+| FR-08       | Implemented              | Provider failure degradation                                  |
 
-## Coverage Summary
+## M4.7 — API Integration Traceability
 
-- Deterministic business rules: 14.
-- Rules mapped to acceptance scenarios: 14.
-- Acceptance scenarios defined: 24.
-- Acceptance scenarios automated: 24.
-- Acceptance scenarios passed: Passed.
-- Requirements mapping coverage: 100%.
+| Verification area          | Test evidence                                   |
+| -------------------------- | ----------------------------------------------- |
+| Query parameter validation | packages/shared/tests/assessment-query.test.ts  |
+| Provider configuration     | apps/api/tests/ai/provider-factory.test.ts      |
+| HTTP hybrid integration    | apps/api/tests/hybrid-assessment.test.ts        |
+| Backward compatibility     | apps/api/tests/assessment.test.ts               |
+| Deterministic acceptance   | apps/api/tests/acceptance/deterministic.test.ts |
+| Hybrid orchestration       | apps/api/tests/validation/hybrid-engine.test.ts |
+| Real HTTP verification     | apps/api/scripts/api-smoke.ts                   |
+
+Functional implementation verification is separate
+from formal AI semantic evaluation.
+
+AI evaluation metrics remain pending until M4.8.
 
 ## Limitations
 
 - Coverage is limited to the documented M3 scope.
 - Synthetic project data is used.
 - AI-specific requirements remain unverified.
-- Human review workflows are not implemented.
+- Human review workflows are not implemented yet.
 - Construction safety and regulatory compliance
   are outside the product scope.
 - Requirements coverage does not imply exhaustive

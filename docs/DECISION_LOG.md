@@ -1859,10 +1859,333 @@ to M4.8.
 - Local quality gates: Passed.
 - CI execution: Passed.
 
+## ADR-025 — Optional AI Assessment API Integration
+
+- Date: 2026-12-07
+- Status: Accepted
+- Milestone: M4.7
+
+### Context
+
+ConstructQA exposes deterministic construction
+issue assessments through POST /api/assessments.
+
+The hybrid assessment engine introduced in M4.6
+supports optional AI analysis, validated AI findings
+and graceful degradation.
+
+The API must expose hybrid assessment functionality
+without breaking existing request bodies or
+deterministic assessment behavior.
+
+### Decision
+
+Retain POST /api/assessments as the assessment
+endpoint.
+
+Introduce enableAI as an optional query parameter.
+
+Accept only the literal values true and false.
+
+Disable AI analysis by default.
+
+Reject unknown query parameters, repeated parameters
+and unsupported values.
+
+Keep the existing IssueDraftSchema request body
+unchanged.
+
+Keep AI execution options separate from construction
+issue domain data.
+
+Use the existing deterministic engine for requests
+that do not enable AI.
+
+Use the hybrid assessment engine for requests
+that explicitly enable AI.
+
+Preserve existing deterministic engine dependency
+injection for backward compatibility.
+
+Inject the hybrid engine and AI provider through
+the application factory.
+
+Keep provider initialization outside the application
+factory to preserve deterministic testing.
+
+Introduce AI_PROVIDER as a server-side configuration
+option.
+
+Support none and gemini as provider values.
+
+Default to none when no provider is configured.
+
+Initialize the selected provider once during
+server startup and reuse it across requests.
+
+Reject invalid explicit provider configuration
+during server initialization.
+
+Load local environment files when available without
+requiring them for deterministic execution.
+
+Preserve the existing request body size limit,
+error response contract and health endpoint.
+
+Return HTTP 200 when an assessment is successfully
+produced, including assessments with failed or
+skipped AI analysis.
+
+Return HTTP 500 for unexpected application errors.
+
+Do not expose raw provider error messages,
+credentials or provider configuration.
+
+Do not allow clients to override models, prompts,
+timeouts or historical candidate limits.
+
+### Rationale
+
+- Maintain backward compatibility.
+- Separate domain data from execution options.
+- Prevent unintended AI requests and costs.
+- Preserve deterministic assessment availability.
+- Maintain application-controlled assessment authority.
+- Support dependency injection and reproducible tests.
+- Keep external provider configuration server-side.
+- Maintain consistent HTTP response semantics.
+- Avoid duplicating hybrid orchestration logic
+  inside HTTP routes.
+
+### Alternatives Considered
+
+#### Extend the Issue Draft Body
+
+Add AI execution options directly to the
+construction issue draft.
+
+Rejected because execution configuration does not
+belong to the construction issue domain model.
+
+#### Introduce a Request Envelope
+
+Replace the current request body with separate
+draft and options objects.
+
+Rejected because it would introduce an unnecessary
+breaking change to the existing API contract.
+
+#### Introduce a Separate Hybrid Endpoint
+
+Create a dedicated endpoint for AI-assisted
+assessments.
+
+Rejected because deterministic and hybrid
+assessments represent the same application
+operation with different execution options.
+
+#### Always Enable AI
+
+Execute AI analysis for every eligible request.
+
+Rejected because it would introduce unnecessary
+external dependencies, latency and API costs.
+
+#### Return HTTP Errors for Provider Failures
+
+Return HTTP 500 or HTTP 503 whenever AI analysis
+fails.
+
+Rejected because the application can still return
+a valid deterministic assessment.
+
+### Provider Initialization
+
+The application factory accepts an optional
+AIProvider dependency.
+
+The server entry point is responsible for
+constructing the configured provider.
+
+Provider configuration is validated during startup.
+
+Missing optional provider configuration does not
+prevent deterministic API execution.
+
+Invalid explicit Gemini configuration prevents
+successful server startup.
+
+Provider initialization does not establish
+remote provider availability.
+
+### Testing Strategy
+
+Extend the shared schema tests to verify query
+parameter validation and default behavior.
+
+Test provider factory configuration without
+executing external requests.
+
+Use Fastify injection with simulated providers
+to verify HTTP integration.
+
+Verify:
+
+- Backward compatibility.
+- Explicit AI opt-in.
+- Query parameter validation.
+- Request body validation.
+- AI execution eligibility.
+- Successful hybrid assessments.
+- Finding consolidation.
+- Historical project isolation.
+- Provider failure degradation.
+- Invalid AI output rejection.
+- Application error propagation.
+- Assessment isolation.
+- Health endpoint independence.
+
+Retain all existing deterministic acceptance
+scenarios as regression tests.
+
+Use controlled defects to verify detection
+of critical API contract violations.
+
+### HTTP Smoke Test Strategy
+
+Introduce an HTTP smoke test that communicates
+with a running local API using native fetch.
+
+Smoke test file:
+
+apps/api/scripts/api-smoke.ts
+
+Execution command:
+
+npm run api:smoke
+
+Verify the following scenarios:
+
+| ID     | Scenario                 | Expected result         |
+| ------ | ------------------------ | ----------------------- |
+| AS-001 | Deterministic assessment | HTTP 200, NOT_REQUESTED |
+| AS-002 | Real hybrid assessment   | HTTP 200, COMPLETED     |
+| AS-003 | Explicitly disabled AI   | HTTP 200, NOT_REQUESTED |
+| AS-004 | Ineligible issue         | HTTP 200, SKIPPED       |
+| AS-005 | Invalid query parameter  | HTTP 400                |
+| AS-006 | Invalid request body     | HTTP 400                |
+
+Only AS-002 requires a real Gemini request.
+
+Validate successful and error responses using
+the shared response schemas.
+
+Keep live provider smoke tests outside
+the default CI pipeline.
+
+### Security Boundaries
+
+Provider credentials remain server-side.
+
+AI execution requires explicit client opt-in
+and configured provider availability.
+
+Client opt-in is not an authorization mechanism.
+
+Project-scoped context is not an access control
+mechanism.
+
+Authentication, authorization, rate limiting
+and AI consumption quotas are outside the
+scope of this milestone.
+
+Unrestricted public access to paid AI execution
+is not approved.
+
+### Trade-offs
+
+- Separate deterministic and hybrid execution
+  paths preserve existing dependency injection
+  but introduce a small routing branch.
+- Strict query validation rejects unsupported
+  client options rather than ignoring them.
+- Provider failures return HTTP 200, requiring
+  clients to inspect AI analysis status.
+- Invalid explicit provider configuration
+  prevents server startup.
+- The health endpoint does not report
+  provider availability.
+- HTTP client disconnection is not propagated
+  to the provider.
+- AI usage metrics are not exposed through
+  the public response contract.
+
+### Consequences
+
+Existing deterministic API clients remain
+compatible without request body changes.
+
+Clients can explicitly request hybrid
+assessments through a query parameter.
+
+Deterministic assessment availability is
+preserved when AI analysis fails.
+
+The API exposes validated extracted details
+and consolidated findings through the existing
+shared response contract.
+
+AI provider configuration remains independent
+of request handling.
+
+Formal AI quality evaluation remains pending
+until M4.8.
+
+Frontend integration remains deferred
+to M5.
+
+### Related Documentation
+
+- docs/PROJECT_BRIEF.md
+- docs/BUSINESS_RULES.md
+- docs/AI_OUTPUT_VALIDATION_RULES.md
+- docs/HYBRID_ASSESSMENT_RULES.md
+- docs/API_CONTRACT.md
+- docs/TRACEABILITY_MATRIX.md
+
+### Verification
+
+- Shared query contract tests: Passed.
+- Provider factory tests: Passed.
+- HTTP hybrid integration tests: Passed.
+- Backward compatibility: Verified.
+- Deterministic acceptance scenarios: Passed.
+- Query parameter validation: Passed.
+- Request body validation: Passed.
+- AI opt-in behavior: Verified.
+- AI eligibility: Verified.
+- Finding consolidation: Verified.
+- Provider failure degradation: Verified.
+- Invalid AI output rejection: Verified.
+- Application error propagation: Verified.
+- Health endpoint independence: Verified.
+- Controlled defects: Passed.
+- AS-001 — Deterministic assessment: Passed.
+- AS-002 — Real hybrid assessment: Passed.
+- AS-003 — Explicitly disabled AI: Passed.
+- AS-004 — Ineligible issue: Passed.
+- AS-005 — Invalid query parameter: Passed.
+- AS-006 — Invalid request body: Passed.
+- Provider-disabled manual verification: Verified.
+- Full regression tests: Passed.
+- Total automated tests: Passed.
+- Coverage thresholds: Passed.
+- Local quality gates: Passed.
+- CI execution: Passed.
+
 ---
 
 ## Pending Decisions
 
-- Duplicate detection strategy.
 - Deployment platform.
 - AI usage and spending limits.
