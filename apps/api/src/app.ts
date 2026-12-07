@@ -1,13 +1,17 @@
 import Fastify from "fastify";
 import type { ProjectDataset } from "@constructqa/shared";
+import type { AIProvider } from "./ai/types.js";
 import { loadDataset } from "./data/dataset.js";
-import { assessIssue } from "./validation/engine.js";
-import { registerAssessmentRoutes } from "./routes/assessment.js";
 import { registerErrorHandlers } from "./errors/handler.js";
+import { registerAssessmentRoutes } from "./routes/assessment.js";
+import { assessIssue } from "./validation/engine.js";
+import { assessIssueHybrid } from "./validation/hybrid-engine.js";
 
 export interface AppOptions {
   dataset?: ProjectDataset;
   assessmentEngine?: typeof assessIssue;
+  hybridAssessmentEngine?: typeof assessIssueHybrid;
+  aiProvider?: AIProvider;
   logger?: boolean;
 }
 
@@ -15,6 +19,9 @@ export function buildApp(options: AppOptions = {}) {
   const dataset = options.dataset ?? loadDataset();
 
   const assessmentEngine = options.assessmentEngine ?? assessIssue;
+
+  const hybridAssessmentEngine =
+    options.hybridAssessmentEngine ?? assessIssueHybrid;
 
   const app = Fastify({
     logger: options.logger ?? false,
@@ -31,6 +38,8 @@ export function buildApp(options: AppOptions = {}) {
   registerAssessmentRoutes(app, {
     dataset,
     assessmentEngine,
+    hybridAssessmentEngine,
+    aiProvider: options.aiProvider,
   });
 
   return app;
