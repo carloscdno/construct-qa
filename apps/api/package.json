@@ -13,7 +13,8 @@
     "test:coverage": "vitest run --coverage",
     "ai:smoke": "node --env-file=.env --import tsx scripts/ai-smoke.ts",
     "hybrid:smoke": "node --env-file=.env --import tsx scripts/hybrid-smoke.ts",
-    "api:smoke": "node --import tsx scripts/api-smoke.ts"
+    "api:smoke": "node --import tsx scripts/api-smoke.ts",
+    "ai:evaluate": "node --env-file-if-exists=.env --import tsx scripts/evaluate.ts"
   },
   "dependencies": {
     "@constructqa/shared": "^0.1.0",

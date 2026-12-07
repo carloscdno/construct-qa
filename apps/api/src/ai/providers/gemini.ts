@@ -25,6 +25,7 @@ export interface GeminiResponse {
   };
 }
 
+export const GEMINI_TEMPERATURE = 0.2;
 export interface GeminiClient {
   generateContent(request: GenerateContentParameters): Promise<GeminiResponse>;
 }
@@ -206,7 +207,7 @@ function buildGeminiRequest(
       systemInstruction: systemMessage.content,
       responseMimeType: "application/json",
       responseJsonSchema: GEMINI_RESPONSE_SCHEMA,
-      temperature: 0.2,
+      temperature: GEMINI_TEMPERATURE,
       maxOutputTokens: config.maxOutputTokens,
       candidateCount: 1,
       abortSignal: signal,

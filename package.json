@@ -27,7 +27,8 @@
     "coverage": "npm run coverage:shared && npm run coverage:api",
     "ai:smoke": "npm run build -w @constructqa/shared && npm run ai:smoke -w @constructqa/api",
     "hybrid:smoke": "npm run build -w @constructqa/shared && npm run hybrid:smoke -w @constructqa/api",
-    "api:smoke": "npm run api:smoke -w @constructqa/api"
+    "api:smoke": "npm run api:smoke -w @constructqa/api",
+    "ai:evaluate": "npm run build -w @constructqa/shared && npm run ai:evaluate -w @constructqa/api --"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

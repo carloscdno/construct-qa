@@ -28,3 +28,6 @@ Thumbs.db
 # IDE
 .idea/
 .vscode/
+
+# Generated AI evaluation reports
+/artifacts/ai-evaluation/
