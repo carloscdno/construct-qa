@@ -1,0 +1,100 @@
+# ConstructQA AI Evaluation Plan
+
+- Version: 0.1.0
+- Milestone: M4.8
+- Status: Accepted
+
+## Objective
+
+Evaluate the semantic quality, reliability and
+operational performance of ConstructQA's AI analysis.
+
+Software contract compliance is necessary but does
+not establish semantic correctness.
+
+## Dataset
+
+Target: 40 synthetic, human-reviewed scenarios.
+
+- Development: 24 scenarios.
+- Holdout: 16 scenarios.
+
+Coverage includes extraction, ambiguity, inconsistency,
+duplication, negative controls, prompt injection,
+eligibility and mixed scenarios.
+
+The holdout dataset must not be used for prompt tuning.
+
+## Ground Truth
+
+Each scenario defines:
+
+- Issue draft.
+- Expected AI execution status.
+- Acceptable extraction alternatives.
+- Expected observation codes.
+- Expected historical duplicate identifiers.
+- Human-reviewed rationale.
+
+Expected extraction alternatives must exist in the
+authorized source text.
+
+Expected historical IDs must be available in AI context.
+
+## Metrics
+
+- Extraction accuracy by field.
+- Precision, recall and F1 by observation code.
+- Duplicate identifier precision and recall.
+- AI completion and failure rates.
+- Schema and grounding violation rates.
+- Prompt injection outcomes.
+- Average, P50 and P95 latency.
+- Input and output token consumption.
+
+Undefined metrics are reported as N/A.
+
+Operational failures are reported separately from
+semantic classification results.
+
+## Execution
+
+Record the dataset version, prompt version, configured
+model, actual model version and execution timestamp.
+
+Use sequential provider requests with explicit execution
+limits.
+
+Preserve individual scenario results for failure analysis.
+
+Run development evaluation before prompt optimization.
+
+Freeze the selected configuration before holdout evaluation.
+
+Live evaluation is excluded from default CI.
+
+## Acceptance
+
+Establish a measured baseline before defining quality
+targets.
+
+Report unsuccessful and unexpected results.
+
+Review extraction mismatches and semantic findings
+manually.
+
+Do not interpret schema validity or grounding as proof
+of semantic correctness.
+
+## Limitations
+
+The dataset is synthetic and does not establish
+production-level performance.
+
+The holdout is separated from prompt tuning but is
+not a fully blind external benchmark.
+
+Model responses may vary across repeated executions.
+
+Evaluation does not establish construction safety
+or engineering approval.
