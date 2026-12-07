@@ -1369,6 +1369,100 @@ synthetic construction issue data.
 Semantic accuracy and grounding will be verified
 in subsequent increments.
 
+## ADR-023 — Deterministic AI Output Validation
+
+- Date: 2026-12-07
+- Status: Accepted
+
+### Context
+
+ConstructQA integrates Gemini through a
+provider-independent AIProvider interface.
+
+Structured Outputs restrict response structure
+but do not guarantee application contract compliance,
+evidence provenance or semantic correctness.
+
+AI responses must be validated before incorporation
+into construction issue assessments.
+
+### Decision
+
+Introduce a provider-independent AI output
+validation layer.
+
+Perform application schema validation using
+AIResponseSchema before grounding validation.
+
+Validate extracted details against the current
+issue title and description.
+
+Validate observation evidence against authorized
+current and historical issue sources.
+
+Restrict related issue IDs to the historical
+candidates supplied to the AI provider.
+
+Require duplicate observations to contain evidence
+from the current issue and every referenced
+historical candidate.
+
+Use case-sensitive literal substring matching
+after schema normalization.
+
+Reject the entire AI response when schema or
+grounding violations are detected.
+
+Map validated observations to application-controlled
+findings using explicit category mappings,
+WARNING severity and AI source.
+
+Keep AI output violations separate from provider
+errors and construction issue findings.
+
+Integrate the validator with the manually executed
+AI smoke test.
+
+Defer hybrid assessment orchestration to M4.6.
+
+### Rationale
+
+- Prevent acceptance of structurally invalid output.
+- Detect unsupported evidence and historical references.
+- Preserve deterministic application authority.
+- Avoid additional LLM calls for provenance checks.
+- Maintain reproducible validation behavior.
+- Simplify failure handling for the initial MVP.
+- Preserve provider independence.
+
+### Trade-offs
+
+- Strict matching may reject useful paraphrases.
+- Entire-response rejection may discard valid observations.
+- Literal provenance does not guarantee semantic truth.
+- Generic evidence may match unrelated issues.
+- Flat evidence arrays do not provide explicit attribution.
+- Semantic quality requires separate evaluation.
+
+### Verification
+
+- Grounding tests: Passed.
+- Finding mapping tests: Passed.
+- Output validator tests: Passed.
+- Schema rejection: Passed.
+- Historical reference restrictions: Verified.
+- Evidence provenance: Verified.
+- Application-controlled severity: Verified.
+- Entire-response rejection: Passed.
+- Controlled defects: Passed.
+- Live provider smoke test: Passed.
+- Regression tests: Passed.
+- Coverage thresholds: Passed.
+- Local quality gates: Passed.
+- CI execution: Passed.
+
+Semantic evaluation remains pending until M4.8.
+
 ---
 
 ## Pending Decisions
