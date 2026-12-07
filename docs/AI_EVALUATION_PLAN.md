@@ -1,6 +1,6 @@
 # ConstructQA AI Evaluation Plan
 
-- Version: 0.3.0
+- Version: 0.4.0
 - Milestone: M4.8
 - Status: Accepted
 
@@ -136,3 +136,35 @@ the final provider response.
 
 Provider call counts represent application-level calls,
 not necessarily individual network attempts.
+
+## Evaluation Reporting
+
+Each evaluation produces a JSON report and a
+human-readable Markdown report.
+
+Reports include:
+
+- Execution and semantic coverage.
+- Extraction and classification metrics.
+- Duplicate identifier matching.
+- Provider and output validation diagnostics.
+- Assessment and provider latency.
+- Measured token usage.
+- Dataset and prompt fingerprints.
+- Model configuration and Git metadata.
+
+Partial runs remain identifiable and must not be
+presented as full-dataset results.
+
+## Evaluation CLI
+
+The CLI defaults to a dry run with three scenarios.
+
+Live execution requires `--live`. Holdout execution
+additionally requires `--allow-holdout`.
+
+Generated reports are stored under
+`artifacts/ai-evaluation/<run-id>/`.
+
+Semantic failures are evaluation results, not CLI
+infrastructure failures.

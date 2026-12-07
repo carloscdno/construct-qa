@@ -2203,6 +2203,10 @@ Reuse the hybrid assessment engine through an
 instrumented provider. Execute scenarios sequentially
 with explicit execution and token limits.
 
+Persist evaluation results as JSON and Markdown with
+reproducibility metadata. Require explicit authorization
+for live and holdout executions.
+
 ### Rationale & Trade-offs
 
 This approach is reproducible and avoids LLM-as-judge
@@ -2219,6 +2223,8 @@ and synthetic data limits generalizability.
 - Provider instrumentation tests: Passed.
 - Evaluation runner tests: Passed.
 - Execution limits and cancellation: Passed.
+- Report generation and persistence: Verified.
+- CLI validation and execution controls: Verified.
 
 ---
 
