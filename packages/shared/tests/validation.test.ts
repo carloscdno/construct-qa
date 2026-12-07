@@ -166,3 +166,83 @@ describe("ValidationResultSchema", () => {
     ).toBe(true);
   });
 });
+
+describe("AI extracted details in validation results", () => {
+  const extractedDetails = {
+    affectedComponent: "cold water pipe",
+    observedCondition: "Water is dripping",
+    reportedLocation: null,
+  };
+
+  const baseResult = {
+    assessmentId: "assessment-001",
+    assessedAt: "2026-12-07T16:00:00.000Z",
+    status: "NO_BLOCKING_FINDINGS",
+    findings: [],
+  };
+
+  it("should accept extracted details for completed AI analysis", () => {
+    const result = ValidationResultSchema.safeParse({
+      ...baseResult,
+      aiAnalysis: {
+        status: "COMPLETED",
+        model: "test-model",
+        extractedDetails,
+      },
+    });
+
+    expect(result.success).toBe(true);
+  });
+
+  it.each(["NOT_REQUESTED", "SKIPPED", "FAILED"])(
+    "should reject extracted details when AI status is %s",
+    (status) => {
+      const result = ValidationResultSchema.safeParse({
+        ...baseResult,
+        aiAnalysis: {
+          status,
+          ...(status === "NOT_REQUESTED"
+            ? {}
+            : { reason: "Analysis unavailable." }),
+          extractedDetails,
+        },
+      });
+
+      expect(result.success).toBe(false);
+    },
+  );
+
+  it("should reject malformed extracted details", () => {
+    const result = ValidationResultSchema.safeParse({
+      ...baseResult,
+      aiAnalysis: {
+        status: "COMPLETED",
+        model: "test-model",
+        extractedDetails: {
+          affectedComponent: 123,
+          observedCondition: "Water is dripping",
+          reportedLocation: null,
+        },
+      },
+    });
+
+    expect(result.success).toBe(false);
+  });
+
+  it("should accept completed analysis with unknown extracted details", () => {
+    const result = ValidationResultSchema.safeParse({
+      ...baseResult,
+      aiAnalysis: {
+        status: "COMPLETED",
+        model: "test-model",
+        extractedDetails: {
+          affectedComponent: null,
+          observedCondition: null,
+          reportedLocation: null,
+        },
+      },
+    });
+
+    expect(result.success).toBe(true);
+  });
+});

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { IdentifierSchema } from "./common.js";
 import { ValidationFindingSchema } from "./finding.js";
 import type { ValidationFinding } from "./finding.js";
+import { AIExtractedDetailsSchema } from "./ai.js";
 
 export const AssessmentStatusSchema = z.enum([
   "INCOMPLETE",
@@ -20,8 +21,8 @@ export const AIAnalysisSchema = z.strictObject({
   status: AIAnalysisStatusSchema,
   model: z.string().trim().min(1).max(200).optional(),
   reason: z.string().trim().min(1).max(1000).optional(),
+  extractedDetails: AIExtractedDetailsSchema.optional(),
 });
-
 export type AssessmentStatus = z.infer<typeof AssessmentStatusSchema>;
 
 export type AIAnalysisStatus = z.infer<typeof AIAnalysisStatusSchema>;
@@ -90,6 +91,17 @@ export const ValidationResultSchema = z
         code: "custom",
         path: ["aiAnalysis", "reason"],
         message: "Failed or skipped AI analysis requires a reason.",
+      });
+    }
+
+    if (
+      result.aiAnalysis.extractedDetails !== undefined &&
+      result.aiAnalysis.status !== "COMPLETED"
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["aiAnalysis", "extractedDetails"],
+        message: "Extracted details require completed AI analysis.",
       });
     }
   });
