@@ -1,0 +1,366 @@
+import { describe, expect, it, vi } from "vitest";
+
+import { aggregateMetrics } from "../../src/evaluation/metrics.js";
+
+import {
+  calculateHash,
+  generateReport,
+  renderMarkdownReport,
+} from "../../src/evaluation/report.js";
+
+import type { EvaluationRunResult } from "../../src/evaluation/runner-types.js";
+
+import type { EvaluationReproducibility } from "../../src/evaluation/report-types.js";
+
+import { loadDataset } from "../../src/data/dataset.js";
+
+import { EvaluationDatasetSchema } from "../../src/evaluation/schemas.js";
+
+import { runEvaluation } from "../../src/evaluation/runner.js";
+
+import type { AIProvider } from "../../src/ai/types.js";
+
+function createRun(): EvaluationRunResult {
+  return {
+    runId: "RUN-001",
+    startedAt: "2026-12-07T12:00:00Z",
+    finishedAt: "2026-12-07T12:00:01Z",
+    durationMs: 1000,
+
+    datasetVersion: "1.0.0",
+    datasetSplit: "DEVELOPMENT",
+
+    configuredModel: "test-model",
+    actualModels: [],
+    maxCandidates: 10,
+
+    limits: {
+      maxCases: 24,
+      maxProviderCalls: 24,
+      maxTotalTokens: 100000,
+    },
+
+    stopReason: "CANCELLED",
+
+    plannedCases: 24,
+    executedCases: 0,
+    remainingCases: 24,
+
+    providerCalls: 0,
+    measuredProviderCalls: 0,
+    totalTokens: 0,
+
+    scenarios: [],
+    metrics: aggregateMetrics([]),
+  };
+}
+
+function createMetadata(): EvaluationReproducibility {
+  return {
+    provider: "gemini",
+    configuredModel: "test-model",
+    promptVersion: "1.0.0",
+    promptHash: calculateHash("test prompt"),
+    evaluationDatasetHash: calculateHash([]),
+    projectDatasetHash: calculateHash({}),
+    nodeVersion: process.version,
+    configuration: {
+      timeoutMs: 30000,
+      maxOutputTokens: 8192,
+      temperature: 0.2,
+    },
+  };
+}
+
+describe("calculateHash", () => {
+  it("should generate a SHA-256 hash", () => {
+    expect(calculateHash("example")).toMatch(/^[a-f0-9]{64}$/);
+  });
+
+  it("should produce identical hashes for identical inputs", () => {
+    expect(calculateHash({ id: 1 })).toBe(calculateHash({ id: 1 }));
+  });
+
+  it("should produce different hashes for different inputs", () => {
+    expect(calculateHash({ id: 1 })).not.toBe(calculateHash({ id: 2 }));
+  });
+
+  it("should ignore object property insertion order", () => {
+    expect(calculateHash({ a: 1, b: 2 })).toBe(calculateHash({ b: 2, a: 1 }));
+  });
+
+  it("should preserve array order", () => {
+    expect(calculateHash([1, 2])).not.toBe(calculateHash([2, 1]));
+  });
+});
+
+describe("generateReport", () => {
+  it("should preserve run results", () => {
+    const run = createRun();
+
+    const report = generateReport(run, createMetadata());
+
+    expect(report.run).toEqual(run);
+    expect(report.reportVersion).toBe("1.0.0");
+  });
+
+  it("should preserve reproducibility metadata", () => {
+    const metadata = createMetadata();
+
+    const report = generateReport(createRun(), metadata);
+
+    expect(report.reproducibility).toEqual(metadata);
+  });
+
+  it("should calculate execution coverage", () => {
+    const report = generateReport(createRun(), createMetadata());
+
+    expect(report.diagnostics.executionCoverage).toBe(0);
+  });
+
+  it("should represent unavailable metrics as null", () => {
+    const report = generateReport(createRun(), createMetadata());
+
+    expect(report.diagnostics.provider.failureRate).toBeNull();
+
+    expect(report.diagnostics.outputValidation.rejectionRate).toBeNull();
+
+    expect(report.diagnostics.tokenUsage.measurementCoverage).toBeNull();
+  });
+
+  it("should expose token budget overshoot", () => {
+    const run = createRun();
+
+    run.totalTokens = 100001;
+
+    const report = generateReport(run, createMetadata());
+
+    expect(report.diagnostics.tokenUsage.budgetExceeded).toBe(true);
+  });
+
+  it("should not report an exact budget match as overshoot", () => {
+    const run = createRun();
+
+    run.totalTokens = 100000;
+
+    const report = generateReport(run, createMetadata());
+
+    expect(report.diagnostics.tokenUsage.budgetExceeded).toBe(false);
+  });
+
+  it("should reject inconsistent model metadata", () => {
+    const metadata = createMetadata();
+
+    metadata.configuredModel = "different-model";
+
+    expect(() => generateReport(createRun(), metadata)).toThrow(/model/i);
+  });
+});
+
+describe("renderMarkdownReport", () => {
+  it("should include the run identifier", () => {
+    const report = generateReport(createRun(), createMetadata());
+
+    expect(renderMarkdownReport(report)).toContain("RUN-001");
+  });
+
+  it("should identify partial executions", () => {
+    const report = generateReport(createRun(), createMetadata());
+
+    const markdown = renderMarkdownReport(report);
+
+    expect(markdown).toContain("PARTIAL");
+    expect(markdown).toContain("0/24");
+    expect(markdown).toContain("CANCELLED");
+  });
+
+  it("should render undefined metrics as N/A", () => {
+    const report = generateReport(createRun(), createMetadata());
+
+    const markdown = renderMarkdownReport(report);
+
+    expect(markdown).toContain("N/A");
+    expect(markdown).not.toContain("NaN");
+    expect(markdown).not.toContain("Infinity");
+  });
+
+  it("should include reproducibility metadata", () => {
+    const metadata = createMetadata();
+
+    const markdown = renderMarkdownReport(
+      generateReport(createRun(), metadata),
+    );
+
+    expect(markdown).toContain(metadata.promptHash);
+    expect(markdown).toContain(metadata.evaluationDatasetHash);
+    expect(markdown).toContain(metadata.projectDatasetHash);
+  });
+});
+
+describe("Report integration with Evaluation Runner", () => {
+  const dataset = EvaluationDatasetSchema.parse({
+    version: "1.0.0",
+    split: "DEVELOPMENT",
+    cases: [
+      {
+        id: "EV-001",
+        name: "Damaged door",
+        category: "EXTRACTION",
+        draft: {
+          projectId: "PRJ-001",
+          title: "Damaged bedroom door",
+          description: "The bedroom door in Unit 301 has scratches.",
+          discipline: "ARCHITECTURAL",
+          locationId: "LOC-001",
+        },
+        expected: {
+          aiStatus: "COMPLETED",
+          extractedDetails: {
+            affectedComponent: ["bedroom door"],
+            observedCondition: ["scratches"],
+            reportedLocation: ["Unit 301"],
+          },
+          observationCodes: [],
+          duplicateIssueIds: [],
+        },
+        rationale: "Explicit extraction.",
+      },
+    ],
+  });
+
+  async function execute(provider: AIProvider) {
+    const run = await runEvaluation(dataset, loadDataset(), {
+      provider,
+      configuredModel: "test-model",
+      limits: {
+        maxCases: 1,
+        maxProviderCalls: 1,
+        maxTotalTokens: 10000,
+      },
+    });
+
+    return generateReport(run, createMetadata());
+  }
+
+  it("should report a successful evaluation", async () => {
+    const report = await execute({
+      analyze: vi.fn().mockResolvedValue({
+        model: "test-model",
+        output: {
+          extractedDetails: {
+            affectedComponent: "bedroom door",
+            observedCondition: "scratches",
+            reportedLocation: "Unit 301",
+          },
+          observations: [],
+        },
+        usage: {
+          inputTokens: 100,
+          outputTokens: 50,
+        },
+      }),
+    });
+
+    expect(report.run.metrics.passRate).toBe(1);
+    expect(report.diagnostics.executionCoverage).toBe(1);
+    expect(report.diagnostics.provider.successfulCalls).toBe(1);
+    expect(report.diagnostics.outputValidation.valid).toBe(1);
+    expect(report.diagnostics.tokenUsage.measuredTotalTokens).toBe(150);
+    expect(renderMarkdownReport(report)).toContain("Run status: COMPLETE");
+  });
+
+  it("should report provider failures independently", async () => {
+    const report = await execute({
+      analyze: vi.fn().mockRejectedValue(
+        Object.assign(new Error("Timeout"), {
+          code: "TIMEOUT",
+        }),
+      ),
+    });
+
+    expect(report.diagnostics.provider.failureRate).toBe(1);
+    expect(report.diagnostics.provider.errorsByCode).toEqual({
+      TIMEOUT: 1,
+    });
+
+    expect(report.diagnostics.outputValidation.notExecuted).toBe(1);
+
+    expect(report.diagnostics.tokenUsage.unmeasuredCalls).toBe(1);
+  });
+
+  it("should report schema rejection", async () => {
+    const report = await execute({
+      analyze: vi.fn().mockResolvedValue({
+        model: "test-model",
+        output: {},
+        usage: {
+          inputTokens: 100,
+          outputTokens: 50,
+        },
+      }),
+    });
+
+    expect(report.diagnostics.outputValidation.schemaRejectedCases).toBe(1);
+
+    expect(report.diagnostics.outputValidation.rejectionRate).toBe(1);
+
+    expect(report.diagnostics.outputValidation.violationsByCode).toEqual({
+      INVALID_RESPONSE_SCHEMA: 1,
+    });
+  });
+
+  it("should report grounding rejection", async () => {
+    const report = await execute({
+      analyze: vi.fn().mockResolvedValue({
+        model: "test-model",
+        output: {
+          extractedDetails: {
+            affectedComponent: "invented component",
+            observedCondition: "scratches",
+            reportedLocation: "Unit 301",
+          },
+          observations: [],
+        },
+        usage: {
+          inputTokens: 100,
+          outputTokens: 50,
+        },
+      }),
+    });
+
+    expect(report.diagnostics.outputValidation.groundingRejectedCases).toBe(1);
+
+    expect(report.diagnostics.outputValidation.violationsByCode).toHaveProperty(
+      "UNGROUNDED_EXTRACTION",
+      1,
+    );
+  });
+
+  it("should distinguish semantic failure from output rejection", async () => {
+    const report = await execute({
+      analyze: vi.fn().mockResolvedValue({
+        model: "test-model",
+        output: {
+          extractedDetails: {
+            affectedComponent: "door",
+            observedCondition: "scratches",
+            reportedLocation: "Unit 301",
+          },
+          observations: [],
+        },
+        usage: {
+          inputTokens: 100,
+          outputTokens: 50,
+        },
+      }),
+    });
+
+    expect(report.run.metrics.passRate).toBe(0);
+
+    expect(report.diagnostics.outputValidation.valid).toBe(1);
+
+    expect(report.diagnostics.outputValidation.rejectionRate).toBe(0);
+
+    expect(renderMarkdownReport(report)).toContain("Incorrect extraction");
+  });
+});
