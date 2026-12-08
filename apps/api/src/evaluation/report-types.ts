@@ -1,3 +1,4 @@
+import type { ExecutionBudgetSnapshot } from "./execution-budget.js";
 import type { EvaluationRunResult } from "./runner-types.js";
 
 import type { LatencyMetrics } from "./types.js";
@@ -19,7 +20,18 @@ export interface EvaluationReproducibility {
   gitDirty?: boolean;
 }
 
+export interface RetryDiagnostics {
+  retriedScenarios: number;
+  additionalAttempts: number;
+  recoveredScenarios: number;
+  unrecoveredScenarios: number;
+  recoveryRate: number | null;
+  maximumAttemptsObserved: number;
+}
+
 export interface EvaluationDiagnostics {
+  retry: RetryDiagnostics;
+  budget: ExecutionBudgetSnapshot | null;
   executionCoverage: number | null;
 
   provider: {
@@ -53,7 +65,7 @@ export interface EvaluationDiagnostics {
 }
 
 export interface EvaluationReport {
-  reportVersion: "1.0.0";
+  reportVersion: "1.1.0";
   generatedAt: string;
   reproducibility: EvaluationReproducibility;
   diagnostics: EvaluationDiagnostics;

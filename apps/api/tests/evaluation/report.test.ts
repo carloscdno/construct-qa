@@ -112,7 +112,7 @@ describe("generateReport", () => {
     const report = generateReport(run, createMetadata());
 
     expect(report.run).toEqual(run);
-    expect(report.reportVersion).toBe("1.0.0");
+    expect(report.reportVersion).toBe("1.1.0");
   });
 
   it("should preserve reproducibility metadata", () => {
@@ -739,5 +739,182 @@ describe("Report integration with Evaluation Runner", () => {
     expect(markdown).toContain("| 429 | 1 |");
     expect(markdown).toContain("| SERVICE_UNAVAILABLE | 2 |");
     expect(markdown).toContain("- Failed calls without HTTP status: 2");
+    expect(report.diagnostics.retry).toEqual({
+      retriedScenarios: 1,
+      additionalAttempts: 5,
+      recoveredScenarios: 0,
+      unrecoveredScenarios: 1,
+      recoveryRate: 0,
+      maximumAttemptsObserved: 6,
+    });
+    expect(markdown).toContain("## Provider Attempt History");
+    expect(markdown).toContain(
+      "| EV-001 | 1 | FAILED | SERVICE_UNAVAILABLE | 503 |",
+    );
+    expect(markdown).toContain("| EV-001 | 6 | COMPLETED | N/A | N/A |");
+  });
+});
+
+describe("Retry and budget report diagnostics", () => {
+  function budgetSnapshot(run: EvaluationRunResult) {
+    if (!run.budget) throw new Error("Expected budget snapshot.");
+    return run.budget;
+  }
+
+  function budgetRun() {
+    const run = createRun();
+    run.providerCalls = 2;
+    run.measuredProviderCalls = 1;
+    run.totalTokens = 150;
+    run.budget = {
+      providerCalls: 2,
+      measuredCalls: 1,
+      unmeasuredCalls: 1,
+      reservedCalls: 1,
+      measuredTokens: 150,
+      reservedTokens: 12288,
+      accountedTokens: 12438,
+      remainingProviderCalls: 22,
+      remainingTokens: 87562,
+      unresolvedUsage: false,
+      attemptInProgress: false,
+      budgetExceeded: false,
+    };
+    return run;
+  }
+  it("should report empty retry diagnostics", () => {
+    expect(
+      generateReport(createRun(), createMetadata()).diagnostics.retry,
+    ).toEqual({
+      retriedScenarios: 0,
+      additionalAttempts: 0,
+      recoveredScenarios: 0,
+      unrecoveredScenarios: 0,
+      recoveryRate: null,
+      maximumAttemptsObserved: 0,
+    });
+  });
+  it("should represent unavailable historical budget data as null", () => {
+    expect(
+      generateReport(createRun(), createMetadata()).diagnostics.budget,
+    ).toBeNull();
+  });
+  it("should not invent historical reservation measurements", () => {
+    const markdown = renderMarkdownReport(
+      generateReport(createRun(), createMetadata()),
+    );
+    expect(markdown).toContain("Budget accounting snapshot: Not available.");
+    expect(markdown).not.toContain("| Reserved tokens | 0 |");
+  });
+  it("should render unavailable recovery rates as N/A", () => {
+    expect(
+      renderMarkdownReport(generateReport(createRun(), createMetadata())),
+    ).toContain("| Operational recovery rate | N/A |");
+  });
+  it("should render an empty provider attempt history", () => {
+    const markdown = renderMarkdownReport(
+      generateReport(createRun(), createMetadata()),
+    );
+    expect(markdown).toContain("## Provider Attempt History");
+    expect(markdown).toContain("No provider attempts recorded.");
+  });
+  it("should render unavailable historical retry configuration", () => {
+    expect(
+      renderMarkdownReport(generateReport(createRun(), createMetadata())),
+    ).toContain("Retry configuration: Not available.");
+  });
+  it("should preserve the execution budget snapshot", () => {
+    const run = budgetRun();
+    const report = generateReport(run, createMetadata());
+    expect(report.diagnostics.budget).toEqual(run.budget);
+    expect(report.diagnostics.tokenUsage.measuredTotalTokens).toBe(150);
+    expect(report.diagnostics.tokenUsage.measurementCoverage).toBe(0.5);
+    expect(report.diagnostics.tokenUsage.budgetExceeded).toBe(false);
+  });
+  it("should render measured and reserved tokens separately", () => {
+    const markdown = renderMarkdownReport(
+      generateReport(budgetRun(), createMetadata()),
+    );
+    expect(markdown).toContain("| Measured tokens | 150 |");
+    expect(markdown).toContain("| Reserved tokens | 12288 |");
+    expect(markdown).toContain("| Accounted tokens | 12438 |");
+    expect(markdown).toContain("| Remaining tokens | 87562 |");
+    expect(markdown).toContain("Reserved tokens are estimates");
+  });
+  it("should use accounted budget overshoot instead of measured tokens alone", () => {
+    const run = budgetRun();
+    run.limits.maxTotalTokens = 13000;
+    run.totalTokens = 1000;
+    run.budget = {
+      ...budgetSnapshot(run),
+      measuredTokens: 1000,
+      accountedTokens: 13288,
+      remainingTokens: 0,
+      budgetExceeded: true,
+    };
+    const report = generateReport(run, createMetadata());
+    expect(report.diagnostics.tokenUsage.measuredTotalTokens).toBe(1000);
+    expect(report.diagnostics.tokenUsage.budgetExceeded).toBe(true);
+    expect(renderMarkdownReport(report)).toContain("| Budget exceeded | Yes |");
+  });
+  it("should expose unresolved token usage", () => {
+    const run = createRun();
+    run.providerCalls = 1;
+    run.budget = {
+      providerCalls: 1,
+      measuredCalls: 0,
+      unmeasuredCalls: 1,
+      reservedCalls: 0,
+      measuredTokens: 0,
+      reservedTokens: 0,
+      accountedTokens: 0,
+      remainingProviderCalls: 23,
+      remainingTokens: 100000,
+      unresolvedUsage: true,
+      attemptInProgress: false,
+      budgetExceeded: false,
+    };
+    const report = generateReport(run, createMetadata());
+    expect(report.diagnostics.budget?.unresolvedUsage).toBe(true);
+    expect(renderMarkdownReport(report)).toContain(
+      "| Unresolved usage | Yes |",
+    );
+  });
+  it("should render the effective retry configuration", () => {
+    const run = createRun();
+    run.retryConfiguration = {
+      policy: {
+        enabled: true,
+        maxAttempts: 4,
+        initialDelayMs: 1500,
+        multiplier: 1.5,
+        maxDelayMs: 8000,
+        jitterRatio: 0.1,
+      },
+      unknownUsageReservation: 16000,
+      allowUnknownUsageReservation: true,
+    };
+    const markdown = renderMarkdownReport(
+      generateReport(run, createMetadata()),
+    );
+    for (const line of [
+      "- Retries enabled: true",
+      "- Maximum attempts per case: 4",
+      "- Initial backoff: 1500 ms",
+      "- Backoff multiplier: 1.5",
+      "- Maximum backoff: 8000 ms",
+      "- Jitter ratio: 0.1",
+      "- Unknown usage reservation: 16000 tokens",
+      "- Unknown usage reservation enabled: true",
+    ])
+      expect(markdown).toContain(line);
+  });
+  it("should preserve budget diagnostics in serialized JSON", () => {
+    const serialized = JSON.stringify(
+      generateReport(createRun(), createMetadata()),
+    );
+    expect(serialized).toContain('"reportVersion":"1.1.0"');
+    expect(serialized).toContain('"budget":null');
+    expect(serialized).toContain('"recoveryRate":null');
   });
 });

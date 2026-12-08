@@ -8,6 +8,7 @@ import type {
   EvaluationDiagnostics,
   EvaluationReport,
   EvaluationReproducibility,
+  RetryDiagnostics,
 } from "./report-types.js";
 
 function canonicalize(value: unknown): unknown {
@@ -38,6 +39,37 @@ export function calculateHash(value: unknown): string {
 
 function ratio(numerator: number, denominator: number): number | null {
   return denominator === 0 ? null : numerator / denominator;
+}
+
+function calculateRetryDiagnostics(run: EvaluationRunResult): RetryDiagnostics {
+  let retriedScenarios = 0;
+  let additionalAttempts = 0;
+  let recoveredScenarios = 0;
+  let maximumAttemptsObserved = 0;
+
+  for (const scenario of run.scenarios) {
+    const attempts = scenario.providerCalls.length;
+    maximumAttemptsObserved = Math.max(maximumAttemptsObserved, attempts);
+    if (attempts <= 1) continue;
+    retriedScenarios++;
+    additionalAttempts += attempts - 1;
+    if (
+      scenario.providerCalls.at(-1)?.status === "COMPLETED" &&
+      (scenario.outputValidation.status === "VALID" ||
+        scenario.outputValidation.status === "INVALID")
+    ) {
+      recoveredScenarios++;
+    }
+  }
+
+  return {
+    retriedScenarios,
+    additionalAttempts,
+    recoveredScenarios,
+    unrecoveredScenarios: retriedScenarios - recoveredScenarios,
+    recoveryRate: ratio(recoveredScenarios, retriedScenarios),
+    maximumAttemptsObserved,
+  };
 }
 
 function calculateDiagnostics(run: EvaluationRunResult): EvaluationDiagnostics {
@@ -112,6 +144,8 @@ function calculateDiagnostics(run: EvaluationRunResult): EvaluationDiagnostics {
 
   return {
     executionCoverage: ratio(run.executedCases, run.plannedCases),
+    retry: calculateRetryDiagnostics(run),
+    budget: run.budget ?? null,
 
     provider: {
       totalCalls: calls.length,
@@ -139,7 +173,9 @@ function calculateDiagnostics(run: EvaluationRunResult): EvaluationDiagnostics {
       unmeasuredCalls: run.providerCalls - run.measuredProviderCalls,
       measuredTotalTokens: run.totalTokens,
       measurementCoverage: ratio(run.measuredProviderCalls, run.providerCalls),
-      budgetExceeded: run.totalTokens > run.limits.maxTotalTokens,
+      budgetExceeded:
+        run.budget?.budgetExceeded ??
+        run.totalTokens > run.limits.maxTotalTokens,
     },
   };
 }
@@ -153,7 +189,7 @@ export function generateReport(
   }
 
   return {
-    reportVersion: "1.0.0",
+    reportVersion: "1.1.0",
     generatedAt: new Date().toISOString(),
     reproducibility,
     diagnostics: calculateDiagnostics(run),
@@ -190,6 +226,111 @@ function countTable(counts: Record<string, number>): string[] {
     "| Code | Count |",
     "| --- | ---: |",
     ...entries.map(([code, count]) => `| ${cell(code)} | ${count} |`),
+  ];
+}
+
+function renderRetryDiagnostics(d: RetryDiagnostics): string[] {
+  return [
+    "## Retry Effectiveness",
+    "",
+    "| Metric | Result |",
+    "| --- | ---: |",
+    `| Retried scenarios | ${d.retriedScenarios} |`,
+    `| Additional attempts | ${d.additionalAttempts} |`,
+    `| Recovered scenarios | ${d.recoveredScenarios} |`,
+    `| Unrecovered scenarios | ${d.unrecoveredScenarios} |`,
+    `| Operational recovery rate | ${percentage(d.recoveryRate)} |`,
+    `| Maximum attempts observed | ${d.maximumAttemptsObserved} |`,
+    "",
+    "Operational recovery requires a completed provider response that reaches output validation.",
+    "",
+    "Operational recovery does not imply semantic correctness.",
+    "",
+  ];
+}
+
+function renderBudgetDiagnostics(d: EvaluationDiagnostics): string[] {
+  const b = d.budget;
+  const heading = ["## Execution Budget", ""];
+  if (!b)
+    return [
+      ...heading,
+      "Budget accounting snapshot: Not available.",
+      "",
+      "Historical execution data does not establish reserved token usage or remaining budget.",
+      "",
+    ];
+  return [
+    ...heading,
+    "| Metric | Result |",
+    "| --- | ---: |",
+    `| Provider attempts | ${b.providerCalls} |`,
+    `| Measured attempts | ${b.measuredCalls} |`,
+    `| Unmeasured attempts | ${b.unmeasuredCalls} |`,
+    `| Reserved attempts | ${b.reservedCalls} |`,
+    `| Measured tokens | ${b.measuredTokens} |`,
+    `| Reserved tokens | ${b.reservedTokens} |`,
+    `| Accounted tokens | ${b.accountedTokens} |`,
+    `| Remaining tokens | ${b.remainingTokens} |`,
+    `| Remaining provider calls | ${b.remainingProviderCalls} |`,
+    `| Unresolved usage | ${b.unresolvedUsage ? "Yes" : "No"} |`,
+    `| Attempt in progress | ${b.attemptInProgress ? "Yes" : "No"} |`,
+    `| Budget exceeded | ${b.budgetExceeded ? "Yes" : "No"} |`,
+    "",
+    "Reserved tokens are estimates, not measured consumption or confirmed billable usage.",
+    "",
+    "Accounted tokens combine measured and reserved tokens.",
+    "",
+    "Token budgets are soft limits.",
+    "",
+  ];
+}
+
+function renderProviderAttempts(run: EvaluationRunResult): string[] {
+  const heading = ["## Provider Attempt History", ""];
+  const rows = run.scenarios.flatMap((scenario) =>
+    scenario.providerCalls.map((call, index) => {
+      const errorCode =
+        call.status === "FAILED" ? (call.error?.code ?? "UNKNOWN") : "N/A";
+      const httpStatus =
+        call.status === "FAILED" ? (call.error?.httpStatus ?? "N/A") : "N/A";
+      return `| ${[cell(scenario.evaluation.caseId), index + 1, call.status, cell(errorCode), httpStatus, milliseconds(call.durationMs), call.usage?.inputTokens ?? "N/A", call.usage?.outputTokens ?? "N/A"].join(" | ")} |`;
+    }),
+  );
+  if (rows.length === 0)
+    return [...heading, "No provider attempts recorded.", ""];
+  return [
+    ...heading,
+    "| Scenario | Attempt | Status | Error | HTTP | Duration | Input tokens | Output tokens |",
+    "| --- | ---: | --- | --- | ---: | ---: | ---: | ---: |",
+    ...rows,
+    "",
+    "All recorded physical provider attempts are included, including failures preceding successful recovery.",
+    "",
+  ];
+}
+
+function renderRetryConfiguration(run: EvaluationRunResult): string[] {
+  const heading = ["### Retry Configuration", ""];
+
+  if (!run.retryConfiguration) {
+    return [...heading, "Retry configuration: Not available.", ""];
+  }
+
+  const { policy, unknownUsageReservation, allowUnknownUsageReservation } =
+    run.retryConfiguration;
+
+  return [
+    ...heading,
+    `- Retries enabled: ${policy.enabled}`,
+    `- Maximum attempts per case: ${policy.maxAttempts}`,
+    `- Initial backoff: ${policy.initialDelayMs} ms`,
+    `- Backoff multiplier: ${policy.multiplier}`,
+    `- Maximum backoff: ${policy.maxDelayMs} ms`,
+    `- Jitter ratio: ${policy.jitterRatio}`,
+    `- Unknown usage reservation: ${unknownUsageReservation} tokens`,
+    `- Unknown usage reservation enabled: ${allowUnknownUsageReservation}`,
+    "",
   ];
 }
 
@@ -279,6 +420,7 @@ export function renderMarkdownReport(report: EvaluationReport): string {
     "### Validation Violations",
     ...countTable(diagnostics.outputValidation.violationsByCode),
     "",
+    ...renderRetryDiagnostics(diagnostics.retry),
     "## Performance and Token Usage",
     "",
     "| Metric | Assessment | Provider |",
@@ -298,7 +440,11 @@ export function renderMarkdownReport(report: EvaluationReport): string {
     `- Budget exceeded: ${diagnostics.tokenUsage.budgetExceeded ? "Yes" : "No"}`,
     "",
     "Token totals exclude unavailable measurements.",
+    "Budget overshoot uses the accounting snapshot when available.",
+    "Historical overshoot calculations use measured tokens only.",
     "",
+    ...renderBudgetDiagnostics(diagnostics),
+    ...renderProviderAttempts(run),
     "## Scenario Results",
     "",
     "| ID | Category | Expected | Actual | Result |",
@@ -387,6 +533,9 @@ export function renderMarkdownReport(report: EvaluationReport): string {
     `- Maximum cases: ${run.limits.maxCases}`,
     `- Maximum provider calls: ${run.limits.maxProviderCalls}`,
     "",
+    `- Maximum total tokens: ${run.limits.maxTotalTokens}`,
+    "",
+    ...renderRetryConfiguration(run),
     "## Limitations",
     "",
     "- Evaluation uses synthetic construction data.",
