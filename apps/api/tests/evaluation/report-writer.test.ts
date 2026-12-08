@@ -1,4 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import * as fs from "node:fs/promises";
 
 import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 
@@ -10,6 +12,16 @@ import { aggregateMetrics } from "../../src/evaluation/metrics.js";
 import { generateReport, calculateHash } from "../../src/evaluation/report.js";
 
 import { writeReport } from "../../src/evaluation/report-writer.js";
+
+vi.mock("node:fs/promises", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("node:fs/promises")>();
+
+  return {
+    ...actual,
+    writeFile: vi.fn(actual.writeFile),
+    rename: vi.fn(actual.rename),
+  };
+});
 
 function createReport(runId = "RUN-001") {
   return generateReport(
@@ -63,6 +75,8 @@ describe("writeReport", () => {
   });
 
   afterEach(async () => {
+    vi.mocked(fs.writeFile).mockReset();
+    vi.mocked(fs.rename).mockReset();
     await rm(directory, {
       recursive: true,
       force: true,
@@ -132,5 +146,39 @@ describe("writeReport", () => {
 
     expect(contents.run.stopReason).toBe("CANCELLED");
     expect(contents.run.remainingCases).toBe(24);
+  });
+  it("should clean up temporary files when JSON writing fails", async () => {
+    const error = new Error("Simulated JSON write failure");
+
+    vi.mocked(fs.writeFile).mockRejectedValueOnce(error);
+
+    await expect(writeReport(createReport(), directory)).rejects.toBe(error);
+
+    expect(await readdir(directory)).toEqual([]);
+  });
+  it("should clean up partial reports when Markdown writing fails", async () => {
+    const error = new Error("Simulated Markdown write failure");
+
+    const actual =
+      await vi.importActual<typeof import("node:fs/promises")>(
+        "node:fs/promises",
+      );
+
+    vi.mocked(fs.writeFile)
+      .mockImplementationOnce(actual.writeFile)
+      .mockRejectedValueOnce(error);
+
+    await expect(writeReport(createReport(), directory)).rejects.toBe(error);
+
+    expect(await readdir(directory)).toEqual([]);
+  });
+  it("should clean up temporary reports when final rename fails", async () => {
+    const error = new Error("Simulated rename failure");
+
+    vi.mocked(fs.rename).mockRejectedValueOnce(error);
+
+    await expect(writeReport(createReport(), directory)).rejects.toBe(error);
+
+    expect(await readdir(directory)).toEqual([]);
   });
 });
