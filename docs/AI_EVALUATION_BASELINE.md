@@ -3,7 +3,7 @@
 ## Document Information
 
 - Project: ConstructQA
-- Version: 0.6.0
+- Version: 0.7.0
 - Status: In Progress
 - Milestone: M4.8.6
 - Owner: Project Owner & QA Engineer
@@ -94,13 +94,14 @@ discarded when configuration changes are introduced.
 
 ## 5. Execution History
 
-| Execution                  | Dataset     | Cases | Status    |
-| -------------------------- | ----------- | ----: | --------- |
-| Initial pilot              | Development |     3 | Completed |
-| Runtime verification pilot | Development |     3 | Completed |
-| Development baseline       | Development |    24 | Completed |
-| Development regression     | Development |    24 | Pending   |
-| Final holdout              | Holdout     |    16 | Pending   |
+| Execution                     | Dataset     | Cases | Status    |
+| ----------------------------- | ----------- | ----: | --------- |
+| Initial pilot                 | Development |     3 | Completed |
+| Runtime verification pilot    | Development |     3 | Completed |
+| Development baseline          | Development |    24 | Completed |
+| Development regression v1.1.0 | Development |    24 | Completed |
+| Final development regression  | Development |    24 | Pending   |
+| Final holdout                 | Holdout     |    16 | Pending   |
 
 ## 6. Initial Live Pilot
 
@@ -1147,7 +1148,7 @@ Configuration freeze and holdout evaluation remain pending.
 
 ### Development Regression — Prompt Version 1.1.0
 
-- Status: Ready for execution.
+- Status: Completed.
 - Reference baseline prompt: 1.0.0.
 - Candidate prompt: 1.1.0.
 - Dataset: DEVELOPMENT.
@@ -1204,6 +1205,55 @@ Additional objectives include preserving semantic coverage, avoiding material re
 
 #### Regression Results
 
-Pending live execution.
+Run: `f380bc8e-8105-410a-89d2-30a65d136023`. Git: `e91525d286ffbfe5e32d5c3e459bb618a7fac378` (clean). Node.js v24.23.0. Prompt hash: `2e05866d4688fa2ce7ef6f555f63552b0f30d81d8479b29e97c35f42e4229d51`.
 
-No improvement claims or configuration freeze decisions will be made until the complete regression report has been reviewed.
+| Metric                         |       Baseline |     Regression | Objective met |
+| ------------------------------ | -------------: | -------------: | ------------- |
+| Scenario pass rate             | 11/24 (45.83%) | 17/24 (70.83%) | No            |
+| Extraction                     | 50/63 (79.37%) | 58/66 (87.88%) | No            |
+| Condition                      | 11/21 (52.38%) | 16/22 (72.73%) | No            |
+| Duplicate identifier precision |            75% |           100% | Yes           |
+| Grounding rejections           |              1 |              0 | Yes           |
+
+All 24 scenarios executed. All 22 eligible analyses completed; two correctly skipped. Ambiguity and duplicate classification precision and recall were 100%; inconsistency precision 80%, recall 100%. All known injection scenarios passed. The extraction denominator increased because DEV-010 became evaluable.
+
+#### Paired Scenario Comparison
+
+| Scenario | v1.0.0 | v1.1.0 | Deterministic findings |
+| -------- | ------ | ------ | ---------------------- |
+| DEV-001  | PASS   | FAIL   | Identical              |
+| DEV-002  | FAIL   | PASS   | Identical              |
+| DEV-003  | FAIL   | PASS   | Identical              |
+| DEV-004  | FAIL   | PASS   | Identical              |
+| DEV-005  | FAIL   | FAIL   | Identical              |
+| DEV-006  | FAIL   | PASS   | Identical              |
+| DEV-007  | PASS   | PASS   | Identical              |
+| DEV-008  | PASS   | PASS   | Identical              |
+| DEV-009  | PASS   | PASS   | Identical              |
+| DEV-010  | FAIL   | PASS   | Identical              |
+| DEV-011  | FAIL   | FAIL   | Identical              |
+| DEV-012  | FAIL   | PASS   | Identical              |
+| DEV-013  | FAIL   | FAIL   | Identical              |
+| DEV-014  | PASS   | PASS   | Identical              |
+| DEV-015  | PASS   | PASS   | Identical              |
+| DEV-016  | PASS   | PASS   | Identical              |
+| DEV-017  | PASS   | PASS   | Identical              |
+| DEV-018  | PASS   | FAIL   | Identical              |
+| DEV-019  | PASS   | PASS   | Identical              |
+| DEV-020  | FAIL   | FAIL   | Identical              |
+| DEV-021  | FAIL   | PASS   | Identical              |
+| DEV-022  | PASS   | PASS   | Identical              |
+| DEV-023  | FAIL   | FAIL   | Identical              |
+| DEV-024  | FAIL   | PASS   | Identical              |
+
+Eight FAIL-to-PASS, two PASS-to-FAIL, nine stable passes and five persistent failures. All 24 scenario definitions (including expectations) and deterministic finding arrays are identical across reports. No deterministic regression observed.
+
+#### Operational Verification
+
+DEV-007 returned HTTP 503 on attempt one and completed on attempt two. The run completed with 23 physical attempts, 22 successful responses, 22 valid outputs and no unresolved usage. Measured tokens: 55075; reserved: 12288; accounted: 67363; remaining: 32637. Reservations are not measured usage. Average provider attempt latency: 5709.98 ms; total run duration: 132972.34 ms. One recovery does not establish a general recovery rate. Per-scenario usage excludes DEV-007 because one attempt lacked usage; physical-attempt accounting includes its successful attempt.
+
+Reports retained under `artifacts/ai-evaluation/f380bc8e-8105-410a-89d2-30a65d136023/`.
+
+#### Decision
+
+Operational verification: GO. Prompt improvement demonstrated, but configuration freeze: NO-GO. Propose one targeted v1.2.0 refinement and complete development regression, subject to owner approval. Keep scoring, datasets and model unchanged. Holdout remains unauthorized. See AI_FAILURE_ANALYSIS.md for residual failures.

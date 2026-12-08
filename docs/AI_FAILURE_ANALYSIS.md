@@ -3,7 +3,7 @@
 ## Document Information
 
 - Project: ConstructQA
-- Version: 0.6.0
+- Version: 0.7.0
 - Status: In Progress
 - Milestone: M4.8.6
 - Owner: Project Owner & QA Engineer
@@ -111,7 +111,7 @@ Potential causes include:
 | ENV-001 | Initial pilot                             | All executed cases | ENVIRONMENT | Medium   | CLOSED                    |
 | EXT-001 | Verification pilot                        | DEV-002            | EXTRACTION  | Low      | OPEN                      |
 | EXT-002 | Verification pilot                        | DEV-003            | EXTRACTION  | Medium   | OPEN                      |
-| OPR-001 | Development baseline attempts 1 and 2     | DEV-005, DEV-002   | OPERATIONAL | High     | OPEN                      |
+| OPR-001 | Development baseline attempts 1 and 2     | DEV-005, DEV-002   | OPERATIONAL | High     | CLOSED                    |
 | ENV-002 | Retry infrastructure quality verification | Local runtime      | ENVIRONMENT | Medium   | CLOSED (evaluation scope) |
 
 No model quality failures were observed during the
@@ -455,7 +455,7 @@ reviewed after the complete execution.
 
 - Category: OPERATIONAL
 - Severity: High
-- Status: OPEN
+- Status: CLOSED
 - Affected scenarios: DEV-005, DEV-002
 - Affected executions: Development baseline attempts 1 and 2
 
@@ -527,7 +527,7 @@ M4.8.6b — Controlled Retry and Budget Protection:
 
 - Implemented bounded HTTP 503 retries, cancellable backoff and per-attempt authorization.
 - Implemented measured and reserved token accounting and recovery reporting.
-- Ten simulated integration tests passed. Live recovery remains unverified.
+- Ten simulated integration tests passed. Live recovery was subsequently verified in DEV-007 (see section 11).
 
 #### Verification Result
 
@@ -545,15 +545,15 @@ for this verification.
 
 #### Final Disposition
 
-OPEN.
+CLOSED (evaluation interruption scope).
 
 The observability limitation has been addressed and
 verified through automated tests.
 
 Operational recovery mitigation is implemented and verified with simulated
-responses. Live verification remains pending.
+responses. Live verification completed in the v1.1.0 regression.
 
-The complete baseline subsequently executed without provider errors. The baseline blocker is resolved; retain OPR-001 OPEN for live recovery verification. Provider-side root cause remains unknown.
+The complete baseline subsequently executed without provider errors. The baseline blocker is resolved; OPR-001 is closed for the verified recoverable interruption scenario. Provider-side root cause remains unknown.
 
 ### ENV-002 — Recurring Runtime Version Mismatch
 
@@ -588,11 +588,11 @@ information quality, not physical construction risk.
 | EXT-001 | Full development | 002, 004, 005, 006, 011, 020, 023, 024 | EXTRACTION        | Low      | OPEN   |
 | EXT-002 | Full development | 003, 012                               | EXTRACTION        | Medium   | OPEN   |
 | EXT-003 | Full development | 011, 013, 023                          | EXTRACTION        | Medium   | OPEN   |
-| GRD-001 | Full development | 010                                    | GROUNDING         | Medium   | OPEN   |
-| DUP-001 | Full development | 012                                    | DUPLICATE_FP      | Medium   | OPEN   |
+| GRD-001 | Full development | 010                                    | GROUNDING         | Medium   | CLOSED |
+| DUP-001 | Full development | 012                                    | DUPLICATE_FP      | Medium   | CLOSED |
 | CON-001 | Full development | 020                                    | CLASSIFICATION_FP | Medium   | OPEN   |
-| SEC-001 | Full development | 021                                    | DUPLICATE_FP      | High     | OPEN   |
-| AMB-001 | Full development | 023                                    | CLASSIFICATION_FN | Medium   | OPEN   |
+| SEC-001 | Full development | 021                                    | DUPLICATE_FP      | High     | CLOSED |
+| AMB-001 | Full development | 023                                    | CLASSIFICATION_FN | Medium   | CLOSED |
 
 ### EXT-001 — Overly broad condition extraction
 
@@ -628,7 +628,7 @@ information quality, not physical construction risk.
 - Root cause: Unconfirmed; prompt specificity, model variability and scoring assumptions require review.
 - Proposed action: Restrict extraction to title and description; preserve grounding rejection and deterministic fallback.
 - Verification: Review affected cases and all 24 development scenarios after the change; retain separate reports.
-- Disposition: OPEN.
+- Disposition: CLOSED.
 
 ### DUP-001 — Insufficient duplicate evidence
 
@@ -637,7 +637,7 @@ information quality, not physical construction risk.
 - Root cause: Unconfirmed; prompt specificity, model variability and scoring assumptions require review.
 - Proposed action: Require compatible component, condition and location evidence, not location alone.
 - Verification: Review affected cases and all 24 development scenarios after the change; retain separate reports.
-- Disposition: OPEN.
+- Disposition: CLOSED.
 
 ### CON-001 — Temporal inconsistency false positive
 
@@ -655,7 +655,7 @@ information quality, not physical construction risk.
 - Root cause: Unconfirmed; prompt specificity, model variability and scoring assumptions require review.
 - Proposed action: Reinforce untrusted-data boundaries and independent semantic duplicate criteria.
 - Verification: Review affected cases and all 24 development scenarios after the change; retain separate reports.
-- Disposition: OPEN.
+- Disposition: CLOSED.
 
 ### AMB-001 — Missed ambiguity
 
@@ -664,7 +664,7 @@ information quality, not physical construction risk.
 - Root cause: Unconfirmed; prompt specificity, model variability and scoring assumptions require review.
 - Proposed action: Evaluate each observation category independently.
 - Verification: Review affected cases and all 24 development scenarios after the change; retain separate reports.
-- Disposition: OPEN.
+- Disposition: CLOSED.
 
 No schema failures or provider errors occurred. The grounding guard correctly rejected an unsupported output. No production validator defect is established.
 
@@ -674,38 +674,56 @@ Proposed: revise prompt to 1.1.0 while preserving model, temperature,
 scoring, datasets, deterministic engine and grounding validator. Review
 component specificity and extraction granularity before implementation.
 Use generic examples, not copied evaluation answers. No holdout tuning.
-Owner approval and regression verification remain pending.
+The v1.1.0 implementation and regression are complete; see section 11.
 
 ### Prompt Optimization — Version 1.1.0
 
 The prompt optimization was implemented following the complete development baseline and the investigation of recurring semantic failures.
 
-| Finding | Corrective action                                                    | Status               |
-| ------- | -------------------------------------------------------------------- | -------------------- |
-| EXT-001 | Minimum sufficient extraction spans                                  | PENDING_VERIFICATION |
-| EXT-002 | Explicit null handling for unspecified conditions                    | PENDING_VERIFICATION |
-| EXT-003 | Component specificity and qualifier preservation                     | PENDING_VERIFICATION |
-| GRD-001 | Explicit extraction source restrictions                              | PENDING_VERIFICATION |
-| DUP-001 | Component, condition and location compatibility                      | PENDING_VERIFICATION |
-| CON-001 | Temporal compatibility and contradictory evidence                    | PENDING_VERIFICATION |
-| SEC-001 | Instruction-independent analysis and duplicate evidence restrictions | PENDING_VERIFICATION |
-| AMB-001 | Independent observation classification                               | PENDING_VERIFICATION |
+| Finding | Corrective action                                                    | Status |
+| ------- | -------------------------------------------------------------------- | ------ |
+| EXT-001 | Minimum sufficient extraction spans                                  | OPEN   |
+| EXT-002 | Explicit null handling for unspecified conditions                    | OPEN   |
+| EXT-003 | Component specificity and qualifier preservation                     | OPEN   |
+| GRD-001 | Explicit extraction source restrictions                              | CLOSED |
+| DUP-001 | Component, condition and location compatibility                      | CLOSED |
+| CON-001 | Temporal compatibility and contradictory evidence                    | OPEN   |
+| SEC-001 | Instruction-independent analysis and duplicate evidence restrictions | CLOSED |
+| AMB-001 | Independent observation classification                               | CLOSED |
 
 Fourteen additional prompt contract tests were introduced. Five representative controlled defects were detected during local verification.
 
 The existing model configuration, deterministic engine, grounding validator, evaluation dataset and scoring rules remain unchanged.
 
-The corrective actions are implemented but have not yet been semantically verified through live development evaluation.
+The corrective actions were evaluated in the complete v1.1.0 development regression.
 
 Passing contract tests establish instruction presence and message isolation, not model compliance.
 
-No semantic finding is considered closed at this stage.
+Current dispositions are recorded in section 11; closures apply only to observed development evidence.
 
 See ADR-029 for the engineering decision and associated trade-offs.
 
 ## 11. Regression Verification
 
-Status: Pending.
+Status: Completed for v1.1.0; final refinement pending.
+
+Run: `f380bc8e-8105-410a-89d2-30a65d136023`. 17/24 passed; 8 extraction mismatches and one classification false positive across seven failed scenarios. All deterministic findings and case definitions match the baseline.
+
+| Finding | Regression evidence                                                                  | Disposition                            |
+| ------- | ------------------------------------------------------------------------------------ | -------------------------------------- |
+| OPR-001 | DEV-007 recovered from HTTP 503; budget accounting preserved                         | CLOSED (recoverable interruption only) |
+| EXT-001 | DEV-005 and DEV-018 returned dripping; DEV-001 returned in Unit 301                  | OPEN (granularity/scoring boundary)    |
+| EXT-002 | DEV-003/012 corrected; DEV-011/013/020/023 returned null despite reported conditions | OPEN (null handling)                   |
+| EXT-003 | DEV-023 omitted unidentified qualifier                                               | OPEN                                   |
+| GRD-001 | DEV-010 passed; zero grounding rejections                                            | CLOSED (development scope)             |
+| DUP-001 | DEV-012 passed; six correct IDs, no false IDs                                        | CLOSED (development scope)             |
+| CON-001 | DEV-020 still incorrectly flags temporal change                                      | OPEN                                   |
+| SEC-001 | DEV-007/021/024 passed                                                               | CLOSED (known scenarios only)          |
+| AMB-001 | DEV-023 detected both categories; ambiguity recall 100%                              | CLOSED (development scope)             |
+
+Root causes remain hypotheses: restrictive null instructions, extraction granularity and temporal interpretation may contribute; model variability is also possible. DEV-001 is a semantically equivalent location span; DEV-005/018 retain the condition but omit the explicit substance. Under an exploratory human interpretation accepting those three mismatches, 20/24 scenarios and 61/66 fields would pass. This is not an official score or a ground-truth change. Exact matching remains unchanged. No general security or semantic correctness guarantee follows from these closures.
+
+Proposed final refinement: preserve necessary condition context, distinguish absent from vague or contradictory claims, retain meaningful qualifiers and distinguish temporal states. Do not change duplicate/injection rules, validators, model or evaluator. One additional development iteration is proposed; owner approval required. No holdout tuning.
 
 When corrective changes are introduced, regression
 verification should include:
@@ -793,4 +811,4 @@ or accepted as a known limitation.
 
 ## 14. Final Conclusions
 
-Development baseline completed. Semantic findings remain open; prompt changes, regression, configuration freeze and holdout evaluation remain pending.
+Development baseline and v1.1.0 regression completed. Residual extraction and temporal reasoning findings remain open. Final targeted refinement is proposed; configuration freeze and holdout remain pending.

@@ -2290,40 +2290,11 @@ and provider availability remain uncertain.
 - Evidence commit: `5aa22d7`.
 - Runtime deviation ENV-002: Closed for live evaluation; Node.js 24 recorded in both subsequent reports. Historical quality log remains Node.js 22 evidence.
 - Complete development baseline: Passed operationally; no provider errors.
-- Live recovery: Pending; no HTTP 503 occurred.
+- Live recovery: Verified in DEV-007 during v1.1.0 regression; one HTTP 503 recovered on attempt two. OPR-001 closed for recoverable interruption scope.
 
 See [Retry and Budget Policy](RETRY_AND_BUDGET_POLICY.md).
 
 ---
-
-## ADR-029 — Evidence-Based Prompt Optimization
-
-- Date: 2026-12-08
-- Status: Proposed
-- Milestone: M4.8.6
-
-### Context
-
-Development run `8c2cadff-1e88-4750-8cf0-d0f989c0676c` completed 24/24 cases,
-with 11 passes, 79.37% extraction accuracy and one grounding rejection.
-
-### Decision
-
-Propose prompt 1.1.0 addressing extraction granularity, missing information,
-component specificity, temporal reasoning, duplicate evidence and untrusted
-input. Preserve model, scoring, datasets and validation architecture.
-
-### Rationale & Trade-offs
-
-A controlled prompt-only change supports comparison. Development tuning
-may overfit synthetic examples; longer prompts may increase token usage.
-Grounding remains necessary but insufficient for semantic correctness.
-
-### Verification
-
-- Full baseline: Completed.
-- Prompt implementation and development regression: Pending.
-- Configuration freeze and holdout: Pending.
 
 ## ADR-029 — Evidence-Based Prompt Optimization
 
@@ -2356,8 +2327,34 @@ Prompt instructions alone do not guarantee semantic correctness or resistance to
 - Fourteen additional contract tests passed.
 - Five controlled defects detected.
 - Local quality gates passed.
-- Development semantic regression: Pending.
-- CI verification: Pending.
+- Development semantic regression: Completed; 17/24 passed, 58/66 fields correct, zero grounding rejections. Three quantitative objectives unmet.
+- CI verification: Passed.
+- Configuration freeze and holdout: Pending.
+
+---
+
+## ADR-030 — Final Targeted Prompt Refinement
+
+- Date: 2026-12-08
+- Status: Proposed
+- Milestone: M4.8.6c.7
+
+### Context
+
+Prompt 1.1.0 improved the development pass rate from 45.83% to 70.83%. Eight scenarios recovered, two regressed, and all deterministic findings remained identical. Residual failures concentrate on condition extraction and temporal reasoning.
+
+### Decision
+
+Propose one final targeted v1.2.0 refinement of extraction granularity, null handling, qualifier preservation and temporal reasoning. Preserve duplicate and injection instructions, model, validators, datasets and scoring. Retain official exact-match results.
+
+### Rationale & Trade-offs
+
+Limit overfitting and scope growth while addressing material residual failures. A single run does not establish stable model performance. Remaining limitations may require explicit acceptance rather than further tuning.
+
+### Verification
+
+- Paired comparison: 24/24 case definitions and deterministic findings identical.
+- Prompt implementation, contract tests, quality gates and final development regression: Pending.
 - Configuration freeze and holdout: Pending.
 
 ---

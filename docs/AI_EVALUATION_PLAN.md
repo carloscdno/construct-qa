@@ -1,6 +1,6 @@
 # ConstructQA AI Evaluation Plan
 
-- Version: 0.6.0
+- Version: 0.7.0
 - Milestone: M4.8
 - Status: Accepted
 
@@ -202,3 +202,9 @@ explicit reporting, not retroactive alteration of the baseline.
 Freeze the chosen prompt, model, configuration, dataset and acceptance
 criteria before holdout execution. Development targets do not automatically
 become holdout acceptance criteria. Owner approval is required.
+
+## Development Regression Review
+
+Run `f380bc8e-8105-410a-89d2-30a65d136023`: 17/24 passed, extraction 87.88%, condition 72.73%, duplicate identifier precision and recall 100%, zero grounding rejections. Three quantitative objectives remain unmet. All 24 deterministic finding arrays and scenario definitions match the baseline. Known injection scenarios passed. One real HTTP 503 was recovered within budget.
+
+Propose one final targeted prompt refinement (v1.2.0), with the existing development objectives and full 24-case regression unchanged. No changes to accepted extraction alternatives or scoring. Review residual failures and practical impact before deciding whether to freeze or accept documented limitations. Owner approval is required; holdout criteria must be established separately before execution. No holdout execution is authorized by this review.
