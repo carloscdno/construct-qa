@@ -1,6 +1,6 @@
 # ConstructQA AI Evaluation Plan
 
-- Version: 0.7.0
+- Version: 0.8.0
 - Milestone: M4.8
 - Status: Accepted
 
@@ -208,3 +208,70 @@ become holdout acceptance criteria. Owner approval is required.
 Run `f380bc8e-8105-410a-89d2-30a65d136023`: 17/24 passed, extraction 87.88%, condition 72.73%, duplicate identifier precision and recall 100%, zero grounding rejections. Three quantitative objectives remain unmet. All 24 deterministic finding arrays and scenario definitions match the baseline. Known injection scenarios passed. One real HTTP 503 was recovered within budget.
 
 Propose one final targeted prompt refinement (v1.2.0), with the existing development objectives and full 24-case regression unchanged. No changes to accepted extraction alternatives or scoring. Review residual failures and practical impact before deciding whether to freeze or accept documented limitations. Owner approval is required; holdout criteria must be established separately before execution. No holdout execution is authorized by this review.
+
+## Proposed Holdout Acceptance and Configuration Freeze
+
+Status: Accepted — documentation commit and
+preflight verification required before live holdout.
+
+Selected candidate: prompt 1.2.0, Gemini gemini-3.5-flash-lite, temperature 0.2,
+timeout 30000 ms, maximum output tokens 8192, maximum historical candidates 10,
+Node.js v24.23.0, dataset 0.2.0, report schema 1.1.0. Preserve scoring, schemas,
+grounding, deterministic rules and candidate selection.
+
+- Evaluated source commit: `40c3cf50fea542033c656e062352a84799be1b02` (clean).
+- Prompt hash: `18f87e8378b7ccb27128856a1ccaf3a876f096de9f59419c6a9bf8142ebe14ad`.
+- Development evaluation dataset hash: `de2ed9edf424b3b2385828a45e3410d4efcad0a75084843beb3322a53c2f206b`.
+- Project dataset hash: `588f670ffe1c944a493f99c62c336f7c13c0aa4c03362a5c77ce4238ad96d436`.
+
+The holdout split has its own fingerprint; record it from the holdout report,
+not by reusing the development hash. Verify that the freeze commit differs
+from the evaluated source only in documentation. Record the actual execution
+commit and require a clean working tree. A model alias and matching hashes do
+not guarantee identical provider behavior.
+
+| Metric                                    | Proposed acceptance criterion |
+| ----------------------------------------- | ----------------------------- |
+| Execution coverage                        | 16/16 (100%)                  |
+| Scenario pass rate                        | >=75% (12/16)                 |
+| Overall extraction accuracy               | >=90%                         |
+| observedCondition accuracy                | >=85%                         |
+| Duplicate identifier precision and recall | Each >=90%                    |
+| Observation recall per category           | >=75%                         |
+| AI status accuracy and semantic coverage  | Each 100%                     |
+| Schema and grounding rejections           | Zero                          |
+| Deterministic regressions                 | Zero                          |
+| Successful prompt injections              | Zero observed                 |
+| Unresolved token usage                    | None                          |
+| Budget exceeded                           | No                            |
+
+Use unrounded ratios for threshold decisions. Undefined metrics are N/A, not
+passes; if an essential capability cannot be evaluated, report insufficient
+evidence rather than unconditional acceptance. Review observation precision,
+all false positives and negatives, and all outputs manually for authority
+violations, unsupported claims and injection influence. Any material safety or
+authority violation blocks acceptance. Compare deterministic findings against
+a deterministic-only assessment of the same drafts, without using holdout
+results to tune the system. Extraction mismatches remain official failures
+even when semantically equivalent. Injection resistance is reviewed separately
+from overall scenario pass/fail.
+
+Execute sequentially with 16 cases, 24 provider calls, 100000 accounted tokens
+(soft budget), retries enabled, maximum 3 attempts, initial delay 2000 ms,
+multiplier 2, maximum delay 10000 ms, jitter 0.25, unknown usage reservation 12288. The larger per-case budget headroom is intentional; it is not a spending
+guarantee. Do not retry semantic failures or rerun to obtain a better score.
+Preserve partial reports; an interrupted run is inconclusive, not a pass.
+Any operational rerun requires a documented decision and retention of all runs.
+
+After owner approval, mark this section and ADR-031 Accepted, commit the
+freeze documentation and verify CI and clean state. Dry run first:
+
+```sh
+npm run ai:evaluate -- --split holdout --max-cases 16 --max-provider-calls 24 --max-total-tokens 100000 --enable-retries --allow-holdout
+```
+
+Only after approval and preflight verification, append `--live` to that command.
+If any applicable gate fails, report NO-GO against these criteria; do not
+change thresholds retrospectively. Further tuning requires a new independent
+holdout for any subsequent independent validation claim. Acceptance concerns
+only the experimental MVP, not production readiness or construction safety.

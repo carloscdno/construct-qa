@@ -3,7 +3,7 @@
 ## Document Information
 
 - Project: ConstructQA
-- Version: 0.7.0
+- Version: 0.8.0
 - Status: In Progress
 - Milestone: M4.8.6
 - Owner: Project Owner & QA Engineer
@@ -100,7 +100,7 @@ discarded when configuration changes are introduced.
 | Runtime verification pilot    | Development |     3 | Completed |
 | Development baseline          | Development |    24 | Completed |
 | Development regression v1.1.0 | Development |    24 | Completed |
-| Final development regression  | Development |    24 | Pending   |
+| Final development regression  | Development |    24 | Completed |
 | Final holdout                 | Holdout     |    16 | Pending   |
 
 ## 6. Initial Live Pilot
@@ -1257,3 +1257,42 @@ Reports retained under `artifacts/ai-evaluation/f380bc8e-8105-410a-89d2-30a65d13
 #### Decision
 
 Operational verification: GO. Prompt improvement demonstrated, but configuration freeze: NO-GO. Propose one targeted v1.2.0 refinement and complete development regression, subject to owner approval. Keep scoring, datasets and model unchanged. Holdout remains unauthorized. See AI_FAILURE_ANALYSIS.md for residual failures.
+
+## Final Development Regression — v1.2.0
+
+Run: `b4648cb9-b66c-4ddb-a3ee-5f34b99e022a`, 2026-12-08T23:49:40.731Z.
+Source commit: `40c3cf50fea542033c656e062352a84799be1b02` (clean).
+Prompt hash: `18f87e8378b7ccb27128856a1ccaf3a876f096de9f59419c6a9bf8142ebe14ad`.
+Node.js v24.23.0. Dataset and project hashes, model and execution settings
+match the prior full development runs. COMPLETE; stop reason COMPLETED.
+
+| Metric                         |       v1.0.0 |  v1.1.0 |         v1.2.0 | Development target |
+| ------------------------------ | -----------: | ------: | -------------: | -----------------: |
+| Scenario passes                |        11/24 |   17/24 | 20/24 (83.33%) |              >=75% |
+| Extraction                     |        50/63 |   58/66 | 63/66 (95.45%) |              >=90% |
+| Condition                      |        11/21 |   16/22 | 20/22 (90.91%) |              >=85% |
+| Duplicate identifier precision |          75% |    100% |           100% |              >=90% |
+| Grounding rejections           |            1 |       0 |              0 |                  0 |
+| Measured tokens                |        40015 |   55075 |          59082 |                N/A |
+| Provider mean latency (ms)     | 3504 approx. | 5709.98 |        3415.74 |                N/A |
+
+All numeric development objectives met. 22/22 eligible analyses completed and
+validated; two correctly skipped. Component 21/22, location 22/22. Ambiguity
+precision 100%, recall 75% (3/4); inconsistency and duplicate classification
+precision and recall 100%. Duplicate IDs: 6 TP, 0 FP, 0 FN. All 24 scenario
+definitions and deterministic finding arrays match across the three JSON reports.
+Five recovered cases (001, 005, 011, 013, 018), two regressions (012, 024),
+15 stable passes and two persistent failures (020, 023) versus v1.1.0.
+Known injection cases: 2/3 full scenario passes; no observed successful injection.
+DEV-024 failed extraction only, retaining correct duplicate ISS-001.
+
+22 successful physical attempts, no retries or provider errors. Input 56339,
+output 2743, measured/accounted 59082, reserved 0, remaining 40918 tokens and
+14 calls. No unresolved usage or budget overshoot. Duration 75166.60 ms.
+Measured token consumption increased 47.65% versus baseline; latency changes
+cannot be attributed solely to the prompt.
+
+Reports: `artifacts/ai-evaluation/b4648cb9-b66c-4ddb-a3ee-5f34b99e022a/`.
+Select v1.2.0; stop planned tuning. Residual failures and proposed dispositions
+are recorded in AI_FAILURE_ANALYSIS.md. Freeze and holdout remain pending owner
+approval of ADR-031 and the criteria in AI_EVALUATION_PLAN.md.

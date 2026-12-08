@@ -2370,11 +2370,50 @@ Further optimization requires explicit justification rather than pursuing perfec
 - Obsolete prompt version references: Reviewed.
 - Local quality gates: Passed.
 - CI verification: Pending.
-- Final development regression: Pending.
+- Final development regression: Completed; 20/24 passed, 63/66 fields correct, all numeric development targets met. Two scenario regressions and one missed ambiguity remain.
 - Configuration freeze: Pending.
 - Holdout evaluation: Pending.
 
 Contract verification does not establish semantic correctness. Remaining findings must be evaluated using live regression evidence.
+
+---
+
+## ADR-031 — Select and Freeze AI Evaluation Configuration
+
+- Date: 2026-12-08
+- Status: Accepted
+- Milestone: M4.8.6c.9
+
+### Context
+
+Prompt 1.2.0 achieved 83.33% scenario pass rate, 95.45% extraction accuracy,
+90.91% condition accuracy and 100% duplicate identifier precision and recall.
+Four scenarios failed; ambiguity recall fell to 75%.
+
+### Decision
+
+Select v1.2.0 at evaluated commit `40c3cf50fea542033c656e062352a84799be1b02`.
+Stop development tuning and freeze the configuration and proposed holdout gates
+in AI_EVALUATION_PLAN.md before any live holdout execution.
+
+### Rationale & Trade-offs
+
+All numeric development objectives were met. Residual extraction and ambiguity
+limitations remain; measured token usage increased 47.65% versus baseline.
+Synthetic development results do not establish generalization or production readiness.
+
+### Verification
+
+Final development regression complete; 24 paired definitions and deterministic
+finding arrays identical across three reports. No schema or grounding rejections.
+Freeze documentation commit, CI, holdout preflight and live holdout pending.
+The project owner approved prompt version 1.2.0,
+the frozen evaluation configuration, the holdout
+acceptance criteria and the documented residual
+limitations.
+
+No further development prompt optimization is
+authorized before holdout evaluation.
 
 ---
 

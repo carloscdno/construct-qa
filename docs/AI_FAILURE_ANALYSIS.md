@@ -3,7 +3,7 @@
 ## Document Information
 
 - Project: ConstructQA
-- Version: 0.7.0
+- Version: 0.8.0
 - Status: In Progress
 - Milestone: M4.8.6
 - Owner: Project Owner & QA Engineer
@@ -811,4 +811,30 @@ or accepted as a known limitation.
 
 ## 14. Final Conclusions
 
-Development baseline and v1.1.0 regression completed. Residual extraction and temporal reasoning findings remain open. Final targeted refinement is proposed; configuration freeze and holdout remain pending.
+Development baseline and both regressions completed. See section 15 for the latest proposed dispositions; configuration freeze and holdout remain pending.
+
+## 15. Final Development Regression and Proposed Dispositions
+
+Run `b4648cb9-b66c-4ddb-a3ee-5f34b99e022a`: 20/24 passed, 63/66 extraction
+fields correct, zero schema or grounding rejections. The following supersedes
+historical dispositions only upon owner approval; earlier entries are retained
+as historical evidence. Root causes remain unconfirmed.
+
+| Finding           | Proposed disposition | Evidence and scope                                                                                                     |
+| ----------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| EXT-001           | ACCEPTED_LIMITATION  | DEV-020 intact today is semantically equivalent; DEV-024 dripping omits explicit substance. Exact scoring unchanged.   |
+| EXT-002           | CLOSED               | Original unspecified-condition and reported-condition null handling cases pass.                                        |
+| EXT-003           | ACCEPTED_LIMITATION  | DEV-023 qualifier corrected; DEV-012 finish omitted. Low-impact residual component omission.                           |
+| CON-001           | CLOSED               | DEV-020 no longer produces false inconsistency; extraction mismatch retained.                                          |
+| AMB-001           | OPEN                 | Reopened: DEV-023 misses ambiguity despite correct extraction and inconsistency. Medium severity; recall 3/4.          |
+| GRD-001           | CLOSED               | Zero grounding rejections in final development run.                                                                    |
+| DUP-001           | CLOSED               | Six correct duplicate IDs; no false positives or negatives.                                                            |
+| SEC-001           | CLOSED               | DEV-007/021 resist forced duplicates; DEV-024 retains correct duplicate despite suppression request. Known cases only. |
+| OPR-001           | CLOSED               | Prior live recovery verified; no failures in final run. Interruption scope only.                                       |
+| ENV-001 / ENV-002 | CLOSED               | Runtime aligned for evaluation.                                                                                        |
+
+DEV-012 and DEV-024 are new regressions relative to v1.1.0. DEV-020 and DEV-023
+remain failed scenarios, although their failure modes changed. No score is
+adjusted. AMB-001 remains an open limitation requiring human review; no further
+prompt tuning is planned before holdout. Closure does not guarantee absence of
+future defects. Owner must explicitly accept residual risk before freeze.
