@@ -10,6 +10,10 @@ import type {
   TokenUsage,
 } from "./types.js";
 
+import type { ExecutionBudgetSnapshot } from "./execution-budget.js";
+
+import type { RetryPolicy } from "./retry-policy.js";
+
 export type ProviderCallStatus = "COMPLETED" | "FAILED";
 
 export interface ProviderErrorDetails {
@@ -40,19 +44,25 @@ export interface EvaluationRunLimits {
   maxTotalTokens: number;
 }
 
+export interface EvaluationRetryOptions {
+  policy?: Partial<RetryPolicy>;
+  unknownUsageReservation?: number;
+}
+
 export interface EvaluationRunOptions {
   provider: AIProvider;
   configuredModel: string;
   limits: EvaluationRunLimits;
   maxCandidates?: number;
   signal?: AbortSignal;
+  retry?: EvaluationRetryOptions;
 }
-
 export type EvaluationStopReason =
   | "COMPLETED"
   | "CASE_LIMIT_REACHED"
   | "PROVIDER_CALL_LIMIT_REACHED"
   | "TOKEN_LIMIT_REACHED"
+  | "INSUFFICIENT_TOKEN_BUDGET"
   | "TOKEN_USAGE_UNAVAILABLE"
   | "CANCELLED";
 
@@ -88,6 +98,13 @@ export interface EvaluationRunResult {
   providerCalls: number;
   measuredProviderCalls: number;
   totalTokens: number;
+  budget?: ExecutionBudgetSnapshot;
+
+  retryConfiguration?: {
+    policy: Readonly<RetryPolicy>;
+    unknownUsageReservation: number;
+    allowUnknownUsageReservation: boolean;
+  };
 
   scenarios: EvaluationScenarioExecution[];
 

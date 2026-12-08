@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto";
 
 import type { ProjectDataset } from "@constructqa/shared";
 
+import type { AIProvider } from "../ai/types.js";
+
 import { buildAIContext } from "../ai/context.js";
 
 import { validateAIOutput } from "../ai/validation/output-validator.js";
@@ -10,9 +12,21 @@ import { assessIssueHybrid } from "../validation/hybrid-engine.js";
 
 import { validateEvaluationDataset } from "./dataset.js";
 
+import {
+  ExecutionBudgetController,
+  type BudgetDenialReason,
+} from "./execution-budget.js";
+
 import { InstrumentedAIProvider } from "./instrumented-provider.js";
 
 import { aggregateMetrics, evaluateCase } from "./metrics.js";
+
+import { createRetryPolicy } from "./retry-policy.js";
+
+import {
+  ExecutionBudgetError,
+  RetryingAIProvider,
+} from "./retrying-provider.js";
 
 import { EvaluationDatasetSchema, type EvaluationDataset } from "./schemas.js";
 
@@ -26,6 +40,8 @@ import type {
 } from "./runner-types.js";
 
 import type { TokenUsage } from "./types.js";
+
+export const DEFAULT_UNKNOWN_USAGE_RESERVATION = 12288;
 
 function validatePositiveInteger(name: string, value: number): void {
   if (!Number.isSafeInteger(value) || value <= 0) {
@@ -51,7 +67,8 @@ function hasValidUsage(usage: TokenUsage | undefined): usage is TokenUsage {
     Number.isSafeInteger(usage.inputTokens) &&
     usage.inputTokens >= 0 &&
     Number.isSafeInteger(usage.outputTokens) &&
-    usage.outputTokens >= 0
+    usage.outputTokens >= 0 &&
+    Number.isSafeInteger(usage.inputTokens + usage.outputTokens)
   );
 }
 
@@ -76,7 +93,15 @@ function aggregateCallUsage(
     total.outputTokens += call.usage.outputTokens;
   }
 
-  return total;
+  return hasValidUsage(total) ? total : undefined;
+}
+
+function mapBudgetDenial(reason: BudgetDenialReason): EvaluationStopReason {
+  if (reason === "ATTEMPT_IN_PROGRESS") {
+    throw new Error("Unexpected active attempt during sequential evaluation.");
+  }
+
+  return reason;
 }
 
 function inspectOutput(
@@ -84,14 +109,21 @@ function inspectOutput(
   projectDataset: ProjectDataset,
   maxCandidates: number,
   calls: ProviderCallTelemetry[],
+  responseDelivered: boolean,
 ): OutputValidationTelemetry {
-  const completedCall = calls.find((call) => call.status === "COMPLETED");
-
-  if (!completedCall) {
+  if (!responseDelivered) {
     return {
       status: "NOT_EXECUTED",
       violationCodes: [],
     };
+  }
+
+  const completedCall = [...calls]
+    .reverse()
+    .find((call) => call.status === "COMPLETED");
+
+  if (!completedCall) {
+    throw new Error("Delivered response has no completed provider call.");
   }
 
   const contextResult = buildAIContext(
@@ -139,17 +171,26 @@ export async function runEvaluation(
 
   validateEvaluationDataset(parsedDataset, projectDataset, maxCandidates);
 
+  const retryPolicy = createRetryPolicy(options.retry?.policy);
+
+  const unknownUsageReservation =
+    options.retry?.unknownUsageReservation ?? DEFAULT_UNKNOWN_USAGE_RESERVATION;
+
+  const allowUnknownUsageReservation = retryPolicy.enabled;
+
+  const budget = new ExecutionBudgetController({
+    maxProviderCalls: options.limits.maxProviderCalls,
+    maxTotalTokens: options.limits.maxTotalTokens,
+    unknownUsageReservation,
+    allowUnknownUsageReservation,
+  });
+
   const runId = randomUUID();
   const startedAt = new Date().toISOString();
   const startedMs = performance.now();
 
   const scenarios: EvaluationScenarioExecution[] = [];
   const actualModels = new Set<string>();
-
-  let providerCalls = 0;
-  let measuredProviderCalls = 0;
-  let totalTokens = 0;
-  let unknownUsage = false;
 
   let stopReason: EvaluationStopReason = "COMPLETED";
 
@@ -164,22 +205,42 @@ export async function runEvaluation(
       break;
     }
 
-    if (unknownUsage) {
-      stopReason = "TOKEN_USAGE_UNAVAILABLE";
-      break;
-    }
+    const authorization = budget.canStartAttempt();
 
-    if (providerCalls >= options.limits.maxProviderCalls) {
-      stopReason = "PROVIDER_CALL_LIMIT_REACHED";
-      break;
-    }
+    if (!authorization.authorized) {
+      stopReason = mapBudgetDenial(authorization.reason);
 
-    if (totalTokens >= options.limits.maxTotalTokens) {
-      stopReason = "TOKEN_LIMIT_REACHED";
       break;
     }
 
     const instrumented = new InstrumentedAIProvider(options.provider);
+
+    const retrying = new RetryingAIProvider(instrumented, {
+      budget,
+      policy: retryPolicy,
+    });
+
+    let responseDelivered = false;
+
+    let budgetDenial: BudgetDenialReason | undefined;
+
+    const trackedProvider: AIProvider = {
+      async analyze(request) {
+        try {
+          const result = await retrying.analyze(request);
+
+          responseDelivered = true;
+
+          return result;
+        } catch (error: unknown) {
+          if (error instanceof ExecutionBudgetError) {
+            budgetDenial = error.reason;
+          }
+
+          throw error;
+        }
+      },
+    };
 
     const caseStartedMs = performance.now();
 
@@ -190,7 +251,7 @@ export async function runEvaluation(
       },
       {
         enableAI: true,
-        provider: instrumented,
+        provider: trackedProvider,
         maxCandidates,
         signal: options.signal,
       },
@@ -200,21 +261,10 @@ export async function runEvaluation(
 
     const calls = instrumented.getCalls();
 
-    providerCalls += calls.length;
-
     for (const call of calls) {
       if (call.model) {
         actualModels.add(call.model);
       }
-
-      if (!hasValidUsage(call.usage)) {
-        unknownUsage = true;
-        continue;
-      }
-
-      measuredProviderCalls++;
-
-      totalTokens += call.usage.inputTokens + call.usage.outputTokens;
     }
 
     const usage = aggregateCallUsage(calls);
@@ -224,6 +274,7 @@ export async function runEvaluation(
       projectDataset,
       maxCandidates,
       calls,
+      responseDelivered && !options.signal?.aborted,
     );
 
     const evaluation = evaluateCase(testCase, assessment, durationMs, usage);
@@ -240,7 +291,15 @@ export async function runEvaluation(
       stopReason = "CANCELLED";
       break;
     }
+
+    if (budgetDenial !== undefined) {
+      stopReason = mapBudgetDenial(budgetDenial);
+
+      break;
+    }
   }
+
+  const budgetSnapshot = budget.getSnapshot();
 
   return {
     runId,
@@ -263,9 +322,17 @@ export async function runEvaluation(
     executedCases: scenarios.length,
     remainingCases: parsedDataset.cases.length - scenarios.length,
 
-    providerCalls,
-    measuredProviderCalls,
-    totalTokens,
+    providerCalls: budgetSnapshot.providerCalls,
+    measuredProviderCalls: budgetSnapshot.measuredCalls,
+    totalTokens: budgetSnapshot.measuredTokens,
+
+    budget: budgetSnapshot,
+
+    retryConfiguration: {
+      policy: retryPolicy,
+      unknownUsageReservation,
+      allowUnknownUsageReservation,
+    },
 
     scenarios,
 
