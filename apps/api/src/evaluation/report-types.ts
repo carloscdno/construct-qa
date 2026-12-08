@@ -28,6 +28,8 @@ export interface EvaluationDiagnostics {
     failedCalls: number;
     failureRate: number | null;
     errorsByCode: Record<string, number>;
+    errorsByHttpStatus: Record<string, number>;
+    failedCallsWithoutHttpStatus: number;
     latency: LatencyMetrics;
   };
 

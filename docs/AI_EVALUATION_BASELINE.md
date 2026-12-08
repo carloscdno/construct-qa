@@ -3,7 +3,7 @@
 ## Document Information
 
 - Project: ConstructQA
-- Version: 0.2.0
+- Version: 0.3.0
 - Status: Completed
 - Milestone: M4.8.6
 - Owner: Project Owner & QA Engineer
@@ -432,3 +432,83 @@ or ground truth will be introduced before the
 complete development baseline.
 
 Development baseline decision: GO.
+
+### Development Baseline — Execution Attempts
+
+Status: Blocked.
+
+Two live execution attempts were performed using
+the original evaluation configuration.
+
+| Parameter              | Value                 |
+| ---------------------- | --------------------- |
+| Dataset                | DEVELOPMENT           |
+| Planned scenarios      | 24                    |
+| Maximum provider calls | 24                    |
+| Token budget           | 65000                 |
+| Model                  | gemini-3.5-flash-lite |
+| Prompt version         | 1.0.0                 |
+| Runtime                | Node.js v24.23.0      |
+
+#### Execution Results
+
+| Metric                  |               Attempt 1 |               Attempt 2 |
+| ----------------------- | ----------------------: | ----------------------: |
+| Executed scenarios      |                       5 |                       2 |
+| Execution coverage      |                  20.83% |                   8.33% |
+| Provider failures       |                       1 |                       1 |
+| Failed request scenario |                 DEV-005 |                 DEV-002 |
+| Measured tokens         |                    7163 |                    1744 |
+| Run status              |                 PARTIAL |                 PARTIAL |
+| Stop reason             | TOKEN_USAGE_UNAVAILABLE | TOKEN_USAGE_UNAVAILABLE |
+| Exit code               |                       2 |                       2 |
+
+Both partial executions are retained as evaluation
+evidence.
+
+They must not be presented as a complete development
+baseline or combined into an independent evaluation
+sample.
+
+#### Semantic Observations
+
+The first attempt reproduced the previously
+registered extraction failures EXT-001 and EXT-002.
+
+DEV-004 also exhibited overly broad condition
+extraction, consistent with EXT-001.
+
+These observations remain preliminary until the
+complete development dataset has been evaluated.
+
+#### Operational Investigation
+
+Google AI Studio displayed HTTP 503 errors consistent
+with the failed provider requests.
+
+The operational investigation is tracked as OPR-001
+in AI_FAILURE_ANALYSIS.md.
+
+#### Corrective Increment
+
+M4.8.6a — Provider Error Observability:
+
+- Implementation completed.
+- Automated verification passed.
+- Controlled defect verification passed.
+- Local quality gates passed.
+
+M4.8.6b — Controlled Retry and Budget Protection:
+
+- Pending.
+
+#### Baseline Decision
+
+NO-GO for another full live execution until the
+operational recovery strategy has been implemented
+and verified.
+
+The model, prompt, ground truth, and semantic
+evaluation criteria remain unchanged.
+
+The holdout dataset remains unevaluated.

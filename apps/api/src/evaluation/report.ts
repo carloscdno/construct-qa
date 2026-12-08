@@ -46,12 +46,26 @@ function calculateDiagnostics(run: EvaluationRunResult): EvaluationDiagnostics {
   const failedCalls = calls.filter((call) => call.status === "FAILED");
 
   const errors = new Map<string, number>();
+  const httpErrors = new Map<string, number>();
   const violations = new Map<string, number>();
+
+  let failedCallsWithoutHttpStatus = 0;
 
   for (const call of failedCalls) {
     const code = call.error?.code ?? "UNKNOWN";
 
     errors.set(code, (errors.get(code) ?? 0) + 1);
+
+    const httpStatus = call.error?.httpStatus;
+
+    if (httpStatus === undefined) {
+      failedCallsWithoutHttpStatus++;
+      continue;
+    }
+
+    const statusKey = String(httpStatus);
+
+    httpErrors.set(statusKey, (httpErrors.get(statusKey) ?? 0) + 1);
   }
 
   let valid = 0;
@@ -105,6 +119,8 @@ function calculateDiagnostics(run: EvaluationRunResult): EvaluationDiagnostics {
       failedCalls: failedCalls.length,
       failureRate: ratio(failedCalls.length, calls.length),
       errorsByCode: Object.fromEntries(errors),
+      errorsByHttpStatus: Object.fromEntries(httpErrors),
+      failedCallsWithoutHttpStatus,
       latency: calculateLatencyMetrics(calls.map((call) => call.durationMs)),
     },
 
@@ -254,8 +270,13 @@ export function renderMarkdownReport(report: EvaluationReport): string {
     "",
     ...countTable(diagnostics.provider.errorsByCode),
     "",
-    "### Validation Violations",
+    "### Provider HTTP Errors",
     "",
+    ...countTable(diagnostics.provider.errorsByHttpStatus),
+    "",
+    `- Failed calls without HTTP status: ${diagnostics.provider.failedCallsWithoutHttpStatus}`,
+    "",
+    "### Validation Violations",
     ...countTable(diagnostics.outputValidation.violationsByCode),
     "",
     "## Performance and Token Usage",
@@ -313,6 +334,17 @@ export function renderMarkdownReport(report: EvaluationReport): string {
       `- Violation codes: ${cell(scenario.outputValidation.violationCodes.join(", ") || "None")}`,
     );
 
+    for (const call of scenario.providerCalls) {
+      if (call.status !== "FAILED") {
+        continue;
+      }
+
+      lines.push(
+        `- Provider error: ${cell(call.error?.code ?? "UNKNOWN")}`,
+        `- Provider HTTP status: ${call.error?.httpStatus ?? "N/A"}`,
+        `- Provider request duration: ${milliseconds(call.durationMs)}`,
+      );
+    }
     for (const extraction of result.extraction) {
       if (!extraction.correct) {
         lines.push(

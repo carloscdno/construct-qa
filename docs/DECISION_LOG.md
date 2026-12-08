@@ -2221,8 +2221,48 @@ and synthetic data limits generalizability.
 - Runtime verification pilot: Completed.
 - Runtime deviation ENV-001: Closed.
 - Pilot extraction failures: Registered for analysis.
-- Development baseline: Pending.
+- Development baseline: Blocked.
 - Holdout evaluation: Pending.
+
+## ADR-027 — Preserve Provider Error Diagnostics
+
+**Date:** 2026-12-08
+
+**Status:** Accepted
+
+### Context
+
+Two development baseline executions were interrupted
+by provider failures reported as generic PROVIDER_ERROR
+instances.
+
+Google AI Studio provided evidence consistent with
+HTTP 503 responses.
+
+### Decision
+
+Preserve validated HTTP status metadata throughout
+provider normalization, telemetry, and evaluation
+reporting.
+
+Classify HTTP 503 as SERVICE_UNAVAILABLE.
+
+### Rationale & Trade-offs
+
+Structured diagnostics improve failure investigation
+without exposing raw provider messages or stack traces.
+
+The change improves observability but does not provide
+automatic recovery.
+
+### Verification
+
+- Provider and telemetry tests: Passed.
+- Report diagnostics tests: Passd.
+- Integration tests: Passed.
+- Controlled defect verification: Passed.
+- Local quality gates: Passed.
+- CI verification: Passed.
 
 ---
 

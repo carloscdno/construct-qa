@@ -1,3 +1,8 @@
+import { AIProviderError } from "../../src/ai/errors.js";
+
+import { GeminiProvider } from "../../src/ai/providers/gemini.js";
+
+import type { ProviderCallTelemetry } from "../../src/evaluation/runner-types.js";
 import { describe, expect, it, vi } from "vitest";
 
 import { aggregateMetrics } from "../../src/evaluation/metrics.js";
@@ -160,6 +165,13 @@ describe("generateReport", () => {
     metadata.configuredModel = "different-model";
 
     expect(() => generateReport(createRun(), metadata)).toThrow(/model/i);
+  });
+  it("should report empty HTTP error diagnostics when no calls were made", () => {
+    const report = generateReport(createRun(), createMetadata());
+
+    expect(report.diagnostics.provider.errorsByHttpStatus).toEqual({});
+
+    expect(report.diagnostics.provider.failedCallsWithoutHttpStatus).toBe(0);
   });
 });
 
@@ -380,6 +392,9 @@ describe("Report integration with Evaluation Runner", () => {
     expect(report.diagnostics.outputValidation.valid).toBe(1);
     expect(report.diagnostics.tokenUsage.measuredTotalTokens).toBe(150);
     expect(renderMarkdownReport(report)).toContain("Run status: COMPLETE");
+    expect(report.diagnostics.provider.errorsByHttpStatus).toEqual({});
+
+    expect(report.diagnostics.provider.failedCallsWithoutHttpStatus).toBe(0);
   });
 
   it("should report provider failures independently", async () => {
@@ -404,6 +419,17 @@ describe("Report integration with Evaluation Runner", () => {
     expect(markdown).toContain("### Provider Errors");
     expect(markdown).toContain("| Code | Count |");
     expect(markdown).toContain("| TIMEOUT | 1 |");
+    expect(report.diagnostics.provider.errorsByHttpStatus).toEqual({});
+
+    expect(report.diagnostics.provider.failedCallsWithoutHttpStatus).toBe(1);
+
+    expect(markdown).toContain("### Provider HTTP Errors");
+
+    expect(markdown).toContain("- Failed calls without HTTP status: 1");
+
+    expect(markdown).toContain("- Provider error: TIMEOUT");
+
+    expect(markdown).toContain("- Provider HTTP status: N/A");
   });
 
   it("should report schema rejection", async () => {
@@ -488,5 +514,230 @@ describe("Report integration with Evaluation Runner", () => {
     expect(report.diagnostics.outputValidation.rejectionRate).toBe(0);
 
     expect(renderMarkdownReport(report)).toContain("Incorrect extraction");
+  });
+  it("should propagate HTTP 503 from Gemini to the evaluation report", async () => {
+    const generateContent = vi.fn().mockRejectedValue({
+      status: 503,
+      message: "Service unavailable. Sensitive data: secret-api-key",
+    });
+
+    const provider = new GeminiProvider(
+      {
+        apiKey: "test-api-key",
+        model: "test-model",
+        timeoutMs: 1000,
+        maxOutputTokens: 8192,
+      },
+      { generateContent },
+    );
+
+    const report = await execute(provider);
+
+    expect(generateContent).toHaveBeenCalledTimes(1);
+
+    expect(report.diagnostics.provider.failedCalls).toBe(1);
+
+    expect(report.diagnostics.provider.errorsByCode).toEqual({
+      SERVICE_UNAVAILABLE: 1,
+    });
+
+    expect(report.diagnostics.provider.errorsByHttpStatus).toEqual({
+      "503": 1,
+    });
+
+    expect(report.diagnostics.provider.failedCallsWithoutHttpStatus).toBe(0);
+
+    expect(report.run.scenarios[0]?.providerCalls[0]?.error).toEqual({
+      name: "AIProviderError",
+      code: "SERVICE_UNAVAILABLE",
+      httpStatus: 503,
+    });
+
+    expect(report.run.scenarios[0]?.assessment.aiAnalysis.status).toBe(
+      "FAILED",
+    );
+
+    expect(report.diagnostics.outputValidation.notExecuted).toBe(1);
+
+    expect(report.diagnostics.tokenUsage.unmeasuredCalls).toBe(1);
+
+    const markdown = renderMarkdownReport(report);
+
+    expect(markdown).toContain("### Provider HTTP Errors");
+    expect(markdown).toContain("| 503 | 1 |");
+    expect(markdown).toContain("- Provider error: SERVICE_UNAVAILABLE");
+    expect(markdown).toContain("- Provider HTTP status: 503");
+    expect(markdown).toContain("- Provider request duration:");
+
+    expect(markdown).not.toContain("secret-api-key");
+    expect(JSON.stringify(report)).not.toContain("secret-api-key");
+  });
+
+  it("should preserve HTTP 429 independently from HTTP 503", async () => {
+    const report = await execute({
+      analyze: vi
+        .fn()
+        .mockRejectedValue(
+          new AIProviderError(
+            "RATE_LIMIT",
+            "Provider rate limit exceeded.",
+            429,
+          ),
+        ),
+    });
+
+    expect(report.diagnostics.provider.errorsByCode).toEqual({
+      RATE_LIMIT: 1,
+    });
+
+    expect(report.diagnostics.provider.errorsByHttpStatus).toEqual({
+      "429": 1,
+    });
+
+    expect(report.diagnostics.provider.failedCallsWithoutHttpStatus).toBe(0);
+
+    const markdown = renderMarkdownReport(report);
+
+    expect(markdown).toContain("| 429 | 1 |");
+    expect(markdown).toContain("- Provider error: RATE_LIMIT");
+    expect(markdown).toContain("- Provider HTTP status: 429");
+  });
+
+  it("should report missing provider error metadata", async () => {
+    const report = await execute({
+      analyze: vi
+        .fn()
+        .mockRejectedValue(new Error("Unexpected provider failure")),
+    });
+
+    expect(report.diagnostics.provider.errorsByCode).toEqual({
+      UNKNOWN: 1,
+    });
+
+    expect(report.diagnostics.provider.errorsByHttpStatus).toEqual({});
+
+    expect(report.diagnostics.provider.failedCallsWithoutHttpStatus).toBe(1);
+
+    const markdown = renderMarkdownReport(report);
+
+    expect(markdown).toContain("| UNKNOWN | 1 |");
+    expect(markdown).toContain("- Provider error: UNKNOWN");
+    expect(markdown).toContain("- Provider HTTP status: N/A");
+  });
+  it("should aggregate repeated and different HTTP errors consistently", async () => {
+    const initialReport = await execute({
+      analyze: vi
+        .fn()
+        .mockRejectedValue(
+          new AIProviderError(
+            "SERVICE_UNAVAILABLE",
+            "Provider unavailable.",
+            503,
+          ),
+        ),
+    });
+
+    const calls: ProviderCallTelemetry[] = [
+      {
+        status: "FAILED",
+        durationMs: 100,
+        error: {
+          name: "AIProviderError",
+          code: "SERVICE_UNAVAILABLE",
+          httpStatus: 503,
+        },
+      },
+      {
+        status: "FAILED",
+        durationMs: 200,
+        error: {
+          name: "AIProviderError",
+          code: "SERVICE_UNAVAILABLE",
+          httpStatus: 503,
+        },
+      },
+      {
+        status: "FAILED",
+        durationMs: 300,
+        error: {
+          name: "AIProviderError",
+          code: "RATE_LIMIT",
+          httpStatus: 429,
+        },
+      },
+      {
+        status: "FAILED",
+        durationMs: 400,
+        error: {
+          name: "AIProviderError",
+          code: "TIMEOUT",
+        },
+      },
+      {
+        status: "FAILED",
+        durationMs: 500,
+      },
+      {
+        status: "COMPLETED",
+        durationMs: 600,
+        model: "test-model",
+        usage: {
+          inputTokens: 100,
+          outputTokens: 50,
+        },
+      },
+    ];
+
+    const run = initialReport.run;
+
+    const scenario = run.scenarios[0];
+
+    if (!scenario) {
+      throw new Error("Expected an executed scenario.");
+    }
+
+    scenario.providerCalls = calls;
+
+    run.providerCalls = calls.length;
+    run.measuredProviderCalls = 1;
+    run.totalTokens = 150;
+
+    const report = generateReport(run, createMetadata());
+
+    const diagnostics = report.diagnostics.provider;
+
+    expect(diagnostics.totalCalls).toBe(6);
+    expect(diagnostics.successfulCalls).toBe(1);
+    expect(diagnostics.failedCalls).toBe(5);
+    expect(diagnostics.failureRate).toBeCloseTo(5 / 6);
+
+    expect(diagnostics.errorsByCode).toEqual({
+      SERVICE_UNAVAILABLE: 2,
+      RATE_LIMIT: 1,
+      TIMEOUT: 1,
+      UNKNOWN: 1,
+    });
+
+    expect(diagnostics.errorsByHttpStatus).toEqual({
+      "503": 2,
+      "429": 1,
+    });
+
+    expect(diagnostics.failedCallsWithoutHttpStatus).toBe(2);
+
+    const countedHttpErrors = Object.values(
+      diagnostics.errorsByHttpStatus,
+    ).reduce((total, count) => total + count, 0);
+
+    expect(countedHttpErrors + diagnostics.failedCallsWithoutHttpStatus).toBe(
+      diagnostics.failedCalls,
+    );
+
+    const markdown = renderMarkdownReport(report);
+
+    expect(markdown).toContain("| 503 | 2 |");
+    expect(markdown).toContain("| 429 | 1 |");
+    expect(markdown).toContain("| SERVICE_UNAVAILABLE | 2 |");
+    expect(markdown).toContain("- Failed calls without HTTP status: 2");
   });
 });

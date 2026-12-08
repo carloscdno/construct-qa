@@ -15,6 +15,7 @@ export type ProviderCallStatus = "COMPLETED" | "FAILED";
 export interface ProviderErrorDetails {
   name: string;
   code?: string;
+  httpStatus?: number;
 }
 
 export interface ProviderCallTelemetry {

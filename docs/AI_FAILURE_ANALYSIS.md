@@ -3,7 +3,7 @@
 ## Document Information
 
 - Project: ConstructQA
-- Version: 0.2.0
+- Version: 0.3.0
 - Status: In Progress
 - Milestone: M4.8.6
 - Owner: Project Owner & QA Engineer
@@ -106,11 +106,12 @@ Potential causes include:
 
 ## 6. Failure Register
 
-| ID      | Run                | Scenario           | Category    | Severity | Status |
-| ------- | ------------------ | ------------------ | ----------- | -------- | ------ |
-| ENV-001 | Initial pilot      | All executed cases | ENVIRONMENT | Medium   | CLOSED |
-| EXT-001 | Verification pilot | DEV-002            | EXTRACTION  | Low      | OPEN   |
-| EXT-002 | Verification pilot | DEV-003            | EXTRACTION  | Medium   | OPEN   |
+| ID      | Run                                   | Scenario           | Category    | Severity | Status |
+| ------- | ------------------------------------- | ------------------ | ----------- | -------- | ------ |
+| ENV-001 | Initial pilot                         | All executed cases | ENVIRONMENT | Medium   | CLOSED |
+| EXT-001 | Verification pilot                    | DEV-002            | EXTRACTION  | Low      | OPEN   |
+| EXT-002 | Verification pilot                    | DEV-003            | EXTRACTION  | Medium   | OPEN   |
+| OPR-001 | Development baseline attempts 1 and 2 | DEV-005, DEV-002   | OPERATIONAL | High     | OPEN   |
 
 No model quality failures were observed during the
 initial live pilot.
@@ -446,6 +447,113 @@ during the development baseline.
 
 Provider latency and timeout frequency will be
 reviewed after the complete execution.
+
+### OPR-001 — Provider Unavailability and Baseline Interruption
+
+#### Identification
+
+- Category: OPERATIONAL
+- Severity: High
+- Status: OPEN
+- Affected scenarios: DEV-005, DEV-002
+- Affected executions: Development baseline attempts 1 and 2
+
+#### Expected Behavior
+
+The evaluation infrastructure should identify provider
+failures, preserve diagnostic information, and enforce
+execution limits.
+
+#### Actual Behavior
+
+Both development baseline attempts were interrupted
+after a provider request failed without token usage
+metadata.
+
+The runner returned TOKEN_USAGE_UNAVAILABLE and
+generated partial evaluation reports.
+
+| Metric                    | Attempt 1 | Attempt 2 |
+| ------------------------- | --------: | --------: |
+| Executed scenarios        |      5/24 |      2/24 |
+| Successful provider calls |         4 |         1 |
+| Failed provider calls     |         1 |         1 |
+| Measured tokens           |      7163 |      1744 |
+| Exit code                 |         2 |         2 |
+
+#### Evidence
+
+Google AI Studio displayed two HTTP 503 errors
+consistent with the failed evaluation requests.
+
+The original provider implementation normalized
+HTTP 503 as PROVIDER_ERROR without preserving
+the HTTP status.
+
+#### Impact
+
+- Development baseline execution remains incomplete.
+- Provider failure diagnosis was initially insufficient.
+- Repeated executions consume additional resources.
+- Deterministic findings remain available during AI failures.
+
+#### Root Cause Analysis
+
+The observed failures are consistent with temporary
+provider unavailability.
+
+The underlying cause of the provider-side
+unavailability remains unknown.
+
+A separate observability limitation was confirmed
+in the local error normalization and telemetry layers.
+
+The evaluation interruption was expected behavior
+under the existing token budget protection policy.
+
+#### Corrective Actions
+
+M4.8.6a — Provider Error Observability:
+
+- Introduced SERVICE_UNAVAILABLE error classification.
+- Preserved sanitized HTTP status metadata.
+- Extended provider call telemetry.
+- Added HTTP error aggregation to evaluation reports.
+- Added individual provider failure diagnostics.
+- Verified sensitive message exclusion.
+
+M4.8.6b — Controlled Retry and Budget Protection:
+
+- Pending implementation.
+- Evaluate bounded recovery from transient failures.
+- Preserve request and token budget enforcement.
+- Preserve cancellation behavior.
+
+#### Verification Result
+
+Observability verification passed:
+
+- Provider normalization tests.
+- Telemetry tests.
+- Report aggregation tests.
+- Provider-to-report integration tests.
+- Controlled defect verification.
+- Local quality gates.
+
+No additional live provider requests were required
+for this verification.
+
+#### Final Disposition
+
+OPEN.
+
+The observability limitation has been addressed and
+verified through automated tests.
+
+Operational recovery remains pending.
+
+The development baseline must be completed before
+this investigation can be closed.
 
 ## 9. Development Baseline Analysis
 

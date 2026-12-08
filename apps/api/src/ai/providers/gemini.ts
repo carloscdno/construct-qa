@@ -49,40 +49,70 @@ function createGeminiClient(config: GeminiConfig): GeminiClient {
   };
 }
 
+function extractHttpStatus(error: unknown): number | undefined {
+  if (typeof error !== "object" || error === null || !("status" in error)) {
+    return undefined;
+  }
+
+  const status = error.status;
+
+  if (
+    typeof status !== "number" ||
+    !Number.isInteger(status) ||
+    status < 400 ||
+    status > 599
+  ) {
+    return undefined;
+  }
+
+  return status;
+}
+
 function normalizeProviderError(error: unknown): AIProviderError {
   if (error instanceof AIProviderError) {
     return error;
   }
 
-  if (typeof error === "object" && error !== null && "status" in error) {
-    const status = error.status;
+  const status = extractHttpStatus(error);
 
-    const invalidApiKey =
-      status === 400 &&
-      "message" in error &&
-      typeof error.message === "string" &&
-      error.message.includes("API_KEY_INVALID");
+  const invalidApiKey =
+    status === 400 &&
+    typeof error === "object" &&
+    error !== null &&
+    "message" in error &&
+    typeof error.message === "string" &&
+    error.message.includes("API_KEY_INVALID");
 
-    if (status === 401 || status === 403 || invalidApiKey) {
-      return new AIProviderError(
-        "AUTHENTICATION_ERROR",
-        "AI provider authentication or authorization failed.",
-      );
-    }
+  if (status === 401 || status === 403 || invalidApiKey) {
+    return new AIProviderError(
+      "AUTHENTICATION_ERROR",
+      "AI provider authentication or authorization failed.",
+      status,
+    );
+  }
 
-    if (status === 429) {
-      return new AIProviderError(
-        "RATE_LIMIT",
-        "The AI provider request limit was exceeded.",
-      );
-    }
+  if (status === 429) {
+    return new AIProviderError(
+      "RATE_LIMIT",
+      "The AI provider request limit was exceeded.",
+      status,
+    );
+  }
 
-    if (status === 408 || status === 504) {
-      return new AIProviderError(
-        "TIMEOUT",
-        "The AI provider request timed out.",
-      );
-    }
+  if (status === 408 || status === 504) {
+    return new AIProviderError(
+      "TIMEOUT",
+      "The AI provider request timed out.",
+      status,
+    );
+  }
+
+  if (status === 503) {
+    return new AIProviderError(
+      "SERVICE_UNAVAILABLE",
+      "The AI provider is temporarily unavailable.",
+      status,
+    );
   }
 
   if (
@@ -92,12 +122,14 @@ function normalizeProviderError(error: unknown): AIProviderError {
     return new AIProviderError(
       "CONNECTION_ERROR",
       "Unable to connect to the AI provider.",
+      status,
     );
   }
 
   return new AIProviderError(
     "PROVIDER_ERROR",
     "The AI provider could not process the request.",
+    status,
   );
 }
 

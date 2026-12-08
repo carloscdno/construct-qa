@@ -359,7 +359,7 @@ describe("GeminiProvider", () => {
       [504, "TIMEOUT"],
       [400, "PROVIDER_ERROR"],
       [500, "PROVIDER_ERROR"],
-      [503, "PROVIDER_ERROR"],
+      [503, "SERVICE_UNAVAILABLE"],
     ] as const)("should map HTTP %s to %s", async (status, code) => {
       const { provider, generateContent } = setup();
 

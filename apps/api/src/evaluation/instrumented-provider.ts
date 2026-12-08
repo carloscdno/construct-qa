@@ -1,3 +1,4 @@
+import { AIProviderError } from "../ai/errors.js";
 import type {
   AIProvider,
   AIProviderRequest,
@@ -28,9 +29,18 @@ function normalizeError(error: unknown): ProviderErrorDetails {
     details.code = error.code;
   }
 
+  if (
+    error instanceof AIProviderError &&
+    typeof error.httpStatus === "number" &&
+    Number.isInteger(error.httpStatus) &&
+    error.httpStatus >= 400 &&
+    error.httpStatus <= 599
+  ) {
+    details.httpStatus = error.httpStatus;
+  }
+
   return details;
 }
-
 export class InstrumentedAIProvider implements AIProvider {
   private readonly calls: ProviderCallTelemetry[] = [];
 
