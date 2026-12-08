@@ -2325,6 +2325,41 @@ Grounding remains necessary but insufficient for semantic correctness.
 - Prompt implementation and development regression: Pending.
 - Configuration freeze and holdout: Pending.
 
+## ADR-029 — Evidence-Based Prompt Optimization
+
+- Date: 2026-12-08
+- Status: Accepted
+- Milestone: M4.8.6c.4
+
+### Context
+
+Development run `8c2cadff-1e88-4750-8cf0-d0f989c0676c` completed 24/24 scenarios, with 11 passes, 79.37% extraction accuracy and one grounding rejection.
+
+### Decision
+
+Introduce prompt version 1.1.0 to improve extraction granularity, component specificity, null handling, source boundaries, duplicate detection, temporal reasoning, independent classification and prompt injection resistance.
+
+Preserve the model configuration, datasets, scoring rules and validation architecture.
+
+### Rationale & Trade-offs
+
+A controlled prompt-only change enables direct comparison against the established baseline.
+
+Additional instructions and synthetic examples may improve semantic accuracy but increase input token consumption and introduce overfitting risks.
+
+Prompt instructions alone do not guarantee semantic correctness or resistance to prompt injection.
+
+### Verification
+
+- Prompt version 1.1.0 implemented.
+- Existing prompt builder tests preserved.
+- Fourteen additional contract tests passed.
+- Five controlled defects detected.
+- Local quality gates passed.
+- Development semantic regression: Pending.
+- CI verification: Pending.
+- Configuration freeze and holdout: Pending.
+
 ---
 
 ## Pending Decisions

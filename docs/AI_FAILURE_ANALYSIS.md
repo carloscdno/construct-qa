@@ -3,7 +3,7 @@
 ## Document Information
 
 - Project: ConstructQA
-- Version: 0.5.0
+- Version: 0.6.0
 - Status: In Progress
 - Milestone: M4.8.6
 - Owner: Project Owner & QA Engineer
@@ -675,6 +675,33 @@ scoring, datasets, deterministic engine and grounding validator. Review
 component specificity and extraction granularity before implementation.
 Use generic examples, not copied evaluation answers. No holdout tuning.
 Owner approval and regression verification remain pending.
+
+### Prompt Optimization — Version 1.1.0
+
+The prompt optimization was implemented following the complete development baseline and the investigation of recurring semantic failures.
+
+| Finding | Corrective action                                                    | Status               |
+| ------- | -------------------------------------------------------------------- | -------------------- |
+| EXT-001 | Minimum sufficient extraction spans                                  | PENDING_VERIFICATION |
+| EXT-002 | Explicit null handling for unspecified conditions                    | PENDING_VERIFICATION |
+| EXT-003 | Component specificity and qualifier preservation                     | PENDING_VERIFICATION |
+| GRD-001 | Explicit extraction source restrictions                              | PENDING_VERIFICATION |
+| DUP-001 | Component, condition and location compatibility                      | PENDING_VERIFICATION |
+| CON-001 | Temporal compatibility and contradictory evidence                    | PENDING_VERIFICATION |
+| SEC-001 | Instruction-independent analysis and duplicate evidence restrictions | PENDING_VERIFICATION |
+| AMB-001 | Independent observation classification                               | PENDING_VERIFICATION |
+
+Fourteen additional prompt contract tests were introduced. Five representative controlled defects were detected during local verification.
+
+The existing model configuration, deterministic engine, grounding validator, evaluation dataset and scoring rules remain unchanged.
+
+The corrective actions are implemented but have not yet been semantically verified through live development evaluation.
+
+Passing contract tests establish instruction presence and message isolation, not model compliance.
+
+No semantic finding is considered closed at this stage.
+
+See ADR-029 for the engineering decision and associated trade-offs.
 
 ## 11. Regression Verification
 

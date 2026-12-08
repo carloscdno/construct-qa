@@ -3,7 +3,7 @@
 ## Document Information
 
 - Project: ConstructQA
-- Version: 0.5.0
+- Version: 0.6.0
 - Status: In Progress
 - Milestone: M4.8.6
 - Owner: Project Owner & QA Engineer
@@ -1144,3 +1144,66 @@ model, temperature, dataset, scoring, grounding and deterministic rules.
 See AI_FAILURE_ANALYSIS.md and AI_EVALUATION_PLAN.md for proposed targets.
 Retain separate regression reports and compare coverage as well as scores.
 Configuration freeze and holdout evaluation remain pending.
+
+### Development Regression — Prompt Version 1.1.0
+
+- Status: Ready for execution.
+- Reference baseline prompt: 1.0.0.
+- Candidate prompt: 1.1.0.
+- Dataset: DEVELOPMENT.
+- Dataset version: 0.2.0.
+- Planned scenarios: 24.
+
+#### Controlled Variables
+
+The following components remain unchanged:
+
+- Configured Gemini model.
+- Temperature and provider configuration.
+- Development ground truth.
+- Historical project dataset.
+- Evaluation metrics and scoring rules.
+- Deterministic validation engine.
+- AI output validation.
+- Historical candidate selection.
+- Retry and budget protection policies.
+
+The prompt is the only intended semantic configuration change.
+
+#### Software Verification
+
+- Existing prompt builder tests preserved.
+- Fourteen additional prompt contract tests passed.
+- Five controlled defects detected.
+- Local quality gates passed.
+
+These results do not establish semantic improvement.
+
+#### Regression Execution Limits
+
+- Maximum scenarios: 24.
+- Maximum provider calls: 36.
+- Maximum accounted tokens: 100000.
+- Retries enabled: Yes.
+- Maximum attempts per scenario: 3.
+- Unknown usage reservation: 12288 tokens.
+
+The longer prompt may increase measured input token consumption.
+
+#### Regression Objectives
+
+| Metric                      | Baseline | Target |
+| --------------------------- | -------: | -----: |
+| Scenario pass rate          |   45.83% |  >=75% |
+| Overall extraction accuracy |   79.37% |  >=90% |
+| Observed condition accuracy |   52.38% |  >=85% |
+| Duplicate precision         |      75% |  >=90% |
+| Grounding rejections        |        1 |      0 |
+
+Additional objectives include preserving semantic coverage, avoiding material recall regressions, preventing deterministic regressions and reviewing all known prompt injection scenarios.
+
+#### Regression Results
+
+Pending live execution.
+
+No improvement claims or configuration freeze decisions will be made until the complete regression report has been reviewed.
