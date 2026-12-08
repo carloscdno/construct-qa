@@ -2215,16 +2215,14 @@ and synthetic data limits generalizability.
 
 ### Verification
 
-- Dataset integrity tests: Passed.
-- Metrics engine tests: Passed.
-- Controlled defects: Passed.
-- Quality gates: Passed.
-- Live baseline: Passed
-- Provider instrumentation tests: Passed.
-- Evaluation runner tests: Passed.
-- Execution limits and cancellation: Passed.
-- Report generation and persistence: Verified.
-- CLI validation and execution controls: Verified.
+- Evaluation infrastructure: Passed.
+- Pre-baseline coverage hardening: Passed.
+- Initial live pilot: Completed.
+- Runtime verification pilot: Completed.
+- Runtime deviation ENV-001: Closed.
+- Pilot extraction failures: Registered for analysis.
+- Development baseline: Pending.
+- Holdout evaluation: Pending.
 
 ---
 

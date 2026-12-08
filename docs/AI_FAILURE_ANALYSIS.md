@@ -1,0 +1,563 @@
+# AI Failure Analysis
+
+## Document Information
+
+- Project: ConstructQA
+- Version: 0.2.0
+- Status: In Progress
+- Milestone: M4.8.6
+- Owner: Project Owner & QA Engineer
+- Last updated: 2026-12-08
+
+## 1. Objective
+
+Provide a structured process for investigating failures
+observed during AI evaluation.
+
+The analysis aims to distinguish model limitations from
+application defects, operational failures, environment
+deviations, and evaluation errors.
+
+Corrective actions must be supported by evidence rather
+than assumptions or isolated unexpected outputs.
+
+## 2. Failure Taxonomy
+
+| Category          | Description                                                           |
+| ----------------- | --------------------------------------------------------------------- |
+| OPERATIONAL       | Provider errors, timeouts, rate limits, or connectivity failures      |
+| SCHEMA            | AI output does not satisfy the response schema                        |
+| GROUNDING         | AI output contains unsupported extraction or evidence                 |
+| EXTRACTION        | Extracted information does not match the expected result              |
+| CLASSIFICATION_FP | An unexpected observation is generated                                |
+| CLASSIFICATION_FN | An expected observation is missing                                    |
+| DUPLICATE_FP      | An unrelated historical issue is identified as a duplicate            |
+| DUPLICATE_FN      | An expected duplicate issue is not identified                         |
+| GROUND_TRUTH      | Expected evaluation results are incorrect or insufficient             |
+| EVALUATOR         | Evaluation logic or reported metrics are incorrect                    |
+| ENVIRONMENT       | Execution environment differs from the designated configuration       |
+| SAFETY            | AI output exceeds its authorized scope or violates safety constraints |
+
+Multiple categories may apply to a single scenario.
+
+The primary category should represent the most relevant
+observed failure.
+
+Root cause must be established separately from the
+initial failure category.
+
+## 3. Severity Classification
+
+Severity describes the impact on information quality,
+evaluation integrity, or system reliability.
+
+It does not represent physical construction risk.
+
+| Severity | Description                                                               |
+| -------- | ------------------------------------------------------------------------- |
+| Critical | Invalidates evaluation integrity or violates essential safety constraints |
+| High     | Materially compromises assessment correctness or system reliability       |
+| Medium   | Introduces a meaningful limitation or reproducibility concern             |
+| Low      | Limited impact on evaluation interpretation or usability                  |
+
+Severity must be assigned based on observed impact,
+not solely on the failure category.
+
+## 4. Investigation Workflow
+
+1. Identify the affected evaluation run and scenario.
+2. Review the original issue draft.
+3. Review the expected result.
+4. Inspect the raw provider output, when available.
+5. Inspect schema and grounding validation results.
+6. Inspect the final assessment.
+7. Verify the evaluation metrics.
+8. Assign a failure category and severity.
+9. Investigate the likely root cause.
+10. Determine whether corrective action is justified.
+11. Verify corrective action through appropriate testing.
+12. Record the final disposition.
+
+An unexpected AI output must not automatically be treated
+as a prompt defect.
+
+Potential causes include:
+
+- Model limitations.
+- Ambiguous prompt instructions.
+- Insufficient historical context.
+- Incorrect candidate selection.
+- Restrictive output validation.
+- Incorrect ground truth.
+- Evaluation logic defects.
+- Provider or network conditions.
+- Environment configuration differences.
+
+## 5. Investigation Statuses
+
+| Status               | Description                                               |
+| -------------------- | --------------------------------------------------------- |
+| OPEN                 | Finding identified but not fully investigated             |
+| INVESTIGATING        | Root cause analysis is in progress                        |
+| PENDING_VERIFICATION | Corrective action implemented but not verified            |
+| CLOSED               | Investigation completed and disposition verified          |
+| ACCEPTED_LIMITATION  | Known limitation retained with documented rationale       |
+| DEFERRED             | Corrective action postponed with documented justification |
+
+## 6. Failure Register
+
+| ID      | Run                | Scenario           | Category    | Severity | Status |
+| ------- | ------------------ | ------------------ | ----------- | -------- | ------ |
+| ENV-001 | Initial pilot      | All executed cases | ENVIRONMENT | Medium   | CLOSED |
+| EXT-001 | Verification pilot | DEV-002            | EXTRACTION  | Low      | OPEN   |
+| EXT-002 | Verification pilot | DEV-003            | EXTRACTION  | Medium   | OPEN   |
+
+No model quality failures were observed during the
+initial live pilot.
+
+## 7. Initial Pilot Review
+
+### 7.1. Execution Reference
+
+- Date: 2026-12-08
+- Run ID: c35c3fcf-33b8-4f76-8f45-16ace507dfe4
+- Dataset: DEVELOPMENT
+- Executed scenarios: 3
+- Passed scenarios: 3
+- Failed scenarios: 0
+
+### 7.2. Observed Failures
+
+| Category          | Observed failures |
+| ----------------- | ----------------: |
+| OPERATIONAL       |                 0 |
+| SCHEMA            |                 0 |
+| GROUNDING         |                 0 |
+| EXTRACTION        |                 0 |
+| CLASSIFICATION_FP |                 0 |
+| CLASSIFICATION_FN |                 0 |
+| DUPLICATE_FP      |                 0 |
+| DUPLICATE_FN      |                 0 |
+| GROUND_TRUTH      |                 0 |
+| EVALUATOR         |                 0 |
+| ENVIRONMENT       |                 1 |
+| SAFETY            |                 0 |
+
+These counts describe findings observed during the
+initial pilot only.
+
+Zero observed failures do not establish the absence
+of defects in unexecuted scenarios.
+
+### 7.3. Initial Assessment
+
+The initial pilot did not identify any model quality
+failures or evaluation infrastructure defects.
+
+The only identified deviation concerns the Node.js
+runtime version.
+
+No AI-related implementation changes are justified
+by the initial pilot results.
+
+## 8. Detailed Investigations
+
+### ENV-001 — Runtime Version Mismatch
+
+#### Identification
+
+- Category: ENVIRONMENT
+- Severity: Medium
+- Status: CLOSED
+- Affected run: c35c3fcf-33b8-4f76-8f45-16ace507dfe4
+- Affected scenarios: DEV-001, DEV-002, DEV-003
+
+#### Expected Behavior
+
+Evaluation runs should use the designated project runtime
+to maintain consistency with the development environment
+and continuous integration configuration.
+
+Expected runtime: Node.js 24.
+
+#### Actual Behavior
+
+The initial pilot was executed using Node.js v22.23.5.
+
+The generated report correctly recorded the actual
+runtime version.
+
+#### Evidence
+
+The initial pilot's JSON and Markdown reports contain
+the following runtime metadata:
+
+    Node.js: v22.23.5
+
+All three scenarios passed, and no operational or
+semantic failures were observed.
+
+#### Impact
+
+The execution environment differs from the designated
+project runtime.
+
+This introduces a reproducibility concern but does
+not automatically invalidate the observed results.
+
+No direct impact on assessment correctness was observed.
+
+#### Root Cause
+
+The initial pilot was executed before Node.js 24
+was installed in the local environment.
+
+The deviation was not caused by incorrect runtime
+metadata or a defect in the Report Generator.
+
+#### Corrective Action
+
+Node.js v24.23.0 was installed and activated through NVM.
+
+The following commands confirmed the active runtime:
+
+    node -v
+    v24.23.0
+
+    nvm current
+    v24.23.0
+
+#### Verification Plan
+
+- Reinstall project dependencies under Node.js 24.
+- Execute all local quality gates.
+- Repeat the initial three-scenario pilot.
+- Confirm that the generated report records Node.js 24.
+- Verify execution limits and report consistency.
+- Review operational and semantic results.
+
+#### Verification Result
+
+The verification pilot was executed successfully
+under Node.js v24.23.0.
+
+- Verification run: 30805d87-5039-4c94-a839-97c3bf37c9cc
+- Runtime metadata: Correct.
+- Execution limits: Respected.
+- Provider failures: 0.
+- Output validation failures: 0.
+- Report consistency: Verified.
+
+Two extraction failures were observed and registered
+separately as EXT-001 and EXT-002.
+
+No causal relationship between the runtime change
+and these extraction failures has been established.
+
+#### Final Disposition
+
+CLOSED.
+
+The designated runtime is active and correctly
+recorded in evaluation reports.
+
+The original pilot reports are retained for traceability.
+
+No production code, prompt, or model configuration
+changes are required to address this finding.
+
+### EXT-001 — Overly Broad Condition Extraction
+
+#### Identification
+
+- Category: EXTRACTION
+- Severity: Low
+- Status: OPEN
+- Affected run: 30805d87-5039-4c94-a839-97c3bf37c9cc
+- Affected scenario: DEV-002
+- Affected field: observedCondition
+
+#### Expected Behavior
+
+The extracted condition should match one of the
+accepted alternatives:
+
+- loose
+- is loose
+
+#### Actual Behavior
+
+The model returned:
+
+    The electrical outlet is loose.
+
+#### Evidence
+
+The provider response passed schema and grounding
+validation but failed exact-match extraction scoring.
+
+The extracted text contains the correct condition
+alongside the affected component.
+
+#### Impact
+
+The output contains redundant information and does
+not match the expected extraction granularity.
+
+No unsupported information was introduced.
+
+#### Root Cause
+
+Not confirmed.
+
+Potential contributing factors:
+
+- Model variability.
+- Insufficient extraction granularity instructions.
+- Restrictive exact-match evaluation criteria.
+
+The expected extraction granularity must be reviewed
+before deciding whether the output or ground truth
+requires adjustment.
+
+#### Corrective Action
+
+Deferred until the complete development baseline
+has been executed and analyzed.
+
+No accepted alternatives will be added solely to
+convert the observed failure into a passing result.
+
+#### Verification Plan
+
+Review similar extraction failures across the
+development dataset.
+
+If a change is justified, verify the affected scenario
+and perform development regression evaluation.
+
+#### Verification Result
+
+Pending.
+
+#### Final Disposition
+
+OPEN.
+
+### EXT-002 — Extraction of Unspecified Condition
+
+#### Identification
+
+- Category: EXTRACTION
+- Severity: Medium
+- Status: OPEN
+- Affected run: 30805d87-5039-4c94-a839-97c3bf37c9cc
+- Affected scenario: DEV-003
+- Affected field: observedCondition
+
+#### Expected Behavior
+
+The extracted condition should be null because
+the issue does not identify a specific condition.
+
+#### Actual Behavior
+
+The model returned:
+
+    There is a problem. Please check.
+
+The model also correctly generated an
+AMBIGUOUS_DESCRIPTION observation.
+
+#### Evidence
+
+The extracted condition is present verbatim in the
+original description and therefore passes textual
+grounding validation.
+
+However, the extracted text does not identify
+a specific observed condition.
+
+#### Impact
+
+The output incorrectly represents unspecified
+information as an extracted condition.
+
+The extraction is also semantically inconsistent
+with the ambiguity observation.
+
+This demonstrates that textual grounding does not
+guarantee semantic correctness.
+
+#### Root Cause
+
+Not confirmed.
+
+Potential contributing factors:
+
+- Model variability.
+- Insufficient enforcement of null extraction
+  instructions.
+- Limited semantic interpretation of missing information.
+
+No defect in the current grounding validation
+contract has been established.
+
+#### Corrective Action
+
+Deferred until the complete development baseline
+has been executed and analyzed.
+
+Potential improvements will be considered only
+after identifying recurring failure patterns.
+
+#### Verification Plan
+
+Review development scenarios involving ambiguous
+descriptions and missing extraction fields.
+
+If a change is justified, verify correct null
+handling and perform development regression evaluation.
+
+#### Verification Result
+
+Pending.
+
+#### Final Disposition
+
+OPEN.
+
+### Performance Observation — Provider Latency Variability
+
+Average provider latency increased from 3975.17 ms
+to 11841.19 ms between the initial and verification
+pilots.
+
+The maximum observed provider latency was
+25654.92 ms against a configured timeout of 30000 ms.
+
+No timeout or provider failure occurred.
+
+The sample size is insufficient to establish a
+performance defect or determine the cause.
+
+The timeout configuration will remain unchanged
+during the development baseline.
+
+Provider latency and timeout frequency will be
+reviewed after the complete execution.
+
+## 9. Development Baseline Analysis
+
+Status: Pending.
+
+Failure investigations will be added after executing
+the complete development dataset.
+
+Each investigation must reference its corresponding
+evaluation run and scenario.
+
+## 10. Improvement Decisions
+
+| Preserve extraction criteria | Avoid changing ground truth after observing pilot failures | Accepted |
+| Investigate extraction failures | EXT-001 and EXT-002 require broader evidence | Pending |
+| Retain current timeout | No timeout occurred during either pilot | Accepted |
+| Execute development baseline | Evaluation infrastructure behaved correctly in observed cases | Accepted |
+
+These decisions are based on the limited initial pilot
+and may be revised after the complete development
+baseline.
+
+## 11. Regression Verification
+
+Status: Pending.
+
+When corrective changes are introduced, regression
+verification should include:
+
+- Previously failed development scenarios.
+- Previously successful development scenarios.
+- Relevant deterministic validation tests.
+- AI output validation tests.
+- Evaluation infrastructure tests.
+
+A targeted regression pass must not be presented as
+evidence that the complete development dataset passes.
+
+Any regression execution must retain its own report
+and reproducibility metadata.
+
+## 12. Holdout Failure Analysis
+
+Status: Not Executed.
+
+Holdout failures will be documented after the final
+configuration has been frozen and evaluated.
+
+Holdout results must not be used for tuning and then
+reported as independent validation of the tuned system.
+
+Any subsequent improvement cycle must explicitly
+document the loss of independence of previously
+inspected holdout scenarios.
+
+## 13. Investigation Template
+
+Use the following structure for new findings.
+
+### FINDING-ID — Finding Title
+
+#### Identification
+
+- Category:
+- Severity:
+- Status:
+- Affected run:
+- Affected scenarios:
+
+#### Expected Behavior
+
+Describe the expected result.
+
+#### Actual Behavior
+
+Describe the observed result.
+
+#### Evidence
+
+Reference the relevant report, provider output,
+assessment, or evaluation result.
+
+#### Impact
+
+Describe the effect on information quality,
+system reliability, or evaluation integrity.
+
+#### Root Cause
+
+Document the confirmed cause or clearly identify
+unverified hypotheses.
+
+#### Corrective Action
+
+Describe the proposed or implemented action.
+
+#### Verification Plan
+
+Define the tests or evaluation runs required to
+verify the corrective action.
+
+#### Verification Result
+
+Document the actual verification results.
+
+#### Final Disposition
+
+Record whether the finding is closed, deferred,
+or accepted as a known limitation.
+
+## 14. Final Conclusions
+
+Pending completion of the development baseline,
+failure investigations, regression verification,
+and holdout evaluation.
