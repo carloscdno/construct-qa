@@ -108,6 +108,52 @@ async function main(): Promise<void> {
   console.log(`Historical candidates: ${options.maxCandidates}`);
   console.log(`Output: ${outputDirectory}`);
 
+  console.log("\nRetry configuration");
+  console.log("-------------------");
+
+  console.log(`Retries enabled: ${options.retry.policy.enabled}`);
+
+  console.log(`Maximum attempts per case: ${options.retry.policy.maxAttempts}`);
+
+  console.log(`Initial backoff: ${options.retry.policy.initialDelayMs} ms`);
+
+  console.log(`Backoff multiplier: ${options.retry.policy.multiplier}`);
+
+  console.log(`Maximum backoff: ${options.retry.policy.maxDelayMs} ms`);
+
+  console.log(`Jitter ratio: ${options.retry.policy.jitterRatio}`);
+
+  console.log(
+    `Unknown usage reservation: ${options.retry.unknownUsageReservation} tokens`,
+  );
+
+  console.log(
+    `Unknown usage reservation enabled: ${options.retry.policy.enabled}`,
+  );
+
+  if (options.retry.policy.enabled) {
+    console.log("Retry eligibility: HTTP 503 SERVICE_UNAVAILABLE only.");
+
+    console.log("Every attempt consumes the global provider call budget.");
+
+    console.log("Token reservations are estimates, not measured consumption.");
+
+    if (options.limits.maxTotalTokens < options.retry.unknownUsageReservation) {
+      console.warn(
+        "WARNING: The token budget is smaller than the required reservation. No provider attempt can be authorized.",
+      );
+    }
+
+    if (
+      options.limits.maxProviderCalls <=
+      Math.min(options.limits.maxCases, evaluationDataset.cases.length)
+    ) {
+      console.warn(
+        "WARNING: Retries may reduce the number of scenarios that can be executed within the provider call budget.",
+      );
+    }
+  }
+
   if (!options.live) {
     console.log("\nDRY RUN — No AI requests were made.");
     console.log("Add --live to authorize execution.");
@@ -167,6 +213,7 @@ async function main(): Promise<void> {
       limits: options.limits,
       maxCandidates: options.maxCandidates,
       signal: controller.signal,
+      retry: options.retry,
     });
 
     const report = generateReport(run, reproducibility);
@@ -179,6 +226,29 @@ async function main(): Promise<void> {
     console.log(`Passed: ${run.metrics.passedCases}`);
     console.log(`Failed: ${run.metrics.failedCases}`);
     console.log(`Measured tokens: ${run.totalTokens}`);
+    console.log(`Provider attempts: ${run.providerCalls}`);
+
+    if (run.budget) {
+      console.log(`Measured attempts: ${run.budget.measuredCalls}`);
+
+      console.log(`Unmeasured attempts: ${run.budget.unmeasuredCalls}`);
+
+      console.log(`Reserved attempts: ${run.budget.reservedCalls}`);
+
+      console.log(`Reserved tokens: ${run.budget.reservedTokens}`);
+
+      console.log(`Accounted tokens: ${run.budget.accountedTokens}`);
+
+      console.log(`Remaining token budget: ${run.budget.remainingTokens}`);
+
+      console.log(
+        `Remaining provider calls: ${run.budget.remainingProviderCalls}`,
+      );
+
+      console.log(`Unresolved usage: ${run.budget.unresolvedUsage}`);
+
+      console.log(`Budget exceeded: ${run.budget.budgetExceeded}`);
+    }
 
     console.log("\nReports:");
     console.log(paths.jsonPath);
