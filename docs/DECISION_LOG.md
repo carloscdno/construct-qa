@@ -117,10 +117,6 @@ to the Fastify backend.
 The development proxy does not configure production routing.
 Production infrastructure will require a separate decision.
 
-### Human Decision
-
-Pending review and approval.
-
 ### Verification
 
 - Frontend build: Approved.
@@ -164,10 +160,6 @@ Use GitHub Actions to automatically execute:
 - Longer feedback cycles as the test suite grows.
 - Static analysis and passing tests do not guarantee
   the absence of defects.
-
-### Human Decision
-
-Pending review and approval.
 
 ### Verification
 
@@ -2263,6 +2255,43 @@ automatic recovery.
 - Controlled defect verification: Passed.
 - Local quality gates: Passed.
 - CI verification: Passed.
+
+---
+
+## ADR-028 — Controlled Evaluation Retries and Budget Protection
+
+- Date: 2026-12-08
+- Status: Accepted
+- Milestone: M4.8.6b
+
+### Context
+
+Two development runs stopped after provider failures with unknown token usage.
+Observability was improved in ADR-027, but recovery remained unavailable.
+
+### Decision
+
+Use opt-in, bounded retries only for normalized HTTP 503 failures in the
+evaluation runner. Authorize and instrument each attempt independently.
+Reserve estimated usage for eligible failures and stop on unresolved usage.
+Keep semantic scoring unchanged and report recovery separately.
+
+### Rationale & Trade-offs
+
+This enables controlled recovery without hiding failures or treating missing
+usage as zero. Reservations can reduce execution capacity and do not guarantee
+an actual spending ceiling. Backoff increases elapsed time. Live recovery
+and provider availability remain uncertain.
+
+### Verification
+
+- API tests: 1074 passed, including 10 retry integration tests.
+- API coverage: 99.23% statements, 97.80% branches, 100% functions, 99.22% lines.
+- Evidence commit: `5aa22d7`.
+- Runtime deviation ENV-002: Open; repeat quality gates under Node.js 24.
+- Live recovery and complete development baseline: Pending.
+
+See [Retry and Budget Policy](RETRY_AND_BUDGET_POLICY.md).
 
 ---
 

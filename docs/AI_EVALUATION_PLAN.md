@@ -1,6 +1,6 @@
 # ConstructQA AI Evaluation Plan
 
-- Version: 0.4.0
+- Version: 0.5.0
 - Milestone: M4.8
 - Status: Accepted
 
@@ -119,23 +119,25 @@ Scenario pass rate does not replace manual semantic review.
 
 ## Runner Execution Controls
 
-The runner uses the existing hybrid assessment engine
-with an instrumented AI provider.
+The runner uses the hybrid assessment engine with a budget-aware
+retry wrapper around an instrumented provider.
 
-- Scenarios execute sequentially.
-- Case and provider call limits restrict execution.
-- Token limits are checked between scenarios.
-- Unknown token usage stops further execution.
-- Cancellation preserves completed scenario records.
+- Scenarios execute sequentially; every provider invocation is authorized.
+- Retries are disabled by default and limited to normalized HTTP 503 errors.
+- Unknown usage stops further execution except for explicitly enabled
+  reservations for eligible HTTP 503 failures.
+- Measured and reserved tokens are recorded separately; accounted tokens
+  are their sum. Reservations are estimates, not billing measurements.
+- Cancellation prevents further attempts and preserves completed records.
 - Raw provider output is retained for synthetic evaluation.
-- Provider and assessment latency are measured separately.
+- Only the delivered response is evaluated; semantic failures are not retried.
 - Partial runs report executed and remaining cases.
 
-Token limits are soft limits and may be exceeded by
-the final provider response.
+Token limits remain soft: a completed response may exceed the remaining
+budget. Application-level provider attempts are counted individually;
+SDK automatic retries are disabled. This is not network-level telemetry.
 
-Provider call counts represent application-level calls,
-not necessarily individual network attempts.
+See [Retry and Budget Policy](RETRY_AND_BUDGET_POLICY.md).
 
 ## Evaluation Reporting
 
@@ -149,7 +151,9 @@ Reports include:
 - Duplicate identifier matching.
 - Provider and output validation diagnostics.
 - Assessment and provider latency.
-- Measured token usage.
+- Measured, reserved and accounted token usage, with unresolved usage status.
+- Physical attempt history, HTTP error diagnostics and operational recovery.
+- Effective retry policy and reservation configuration.
 - Dataset and prompt fingerprints.
 - Model configuration and Git metadata.
 
@@ -168,3 +172,9 @@ Generated reports are stored under
 
 Semantic failures are evaluation results, not CLI
 infrastructure failures.
+
+Retries require `--enable-retries`. Dry runs must be reviewed before
+live execution. Operational recovery is reported separately from semantic
+success; a recovered response can still fail validation or scoring.
+Historical reports without retry or budget metadata must not be interpreted
+as having zero reservations or zero retries.

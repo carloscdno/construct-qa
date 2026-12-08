@@ -1,9 +1,9 @@
 # Requirements Traceability Matrix
 
 - Project: ConstructQA
-- Version: 0.1.0
-- Milestone: M3 — Deterministic Validation Engine
-- Status: Verified
+- Version: 0.2.0
+- Milestone: M4.8.6b — Evaluation Reliability
+- Status: Automated verification recorded; runtime re-verification pending
 
 ## Purpose
 
@@ -82,15 +82,57 @@ represent code coverage or prove the absence of defects.
 Functional implementation verification is separate
 from formal AI semantic evaluation.
 
-AI evaluation metrics remain pending until M4.8.
+Pilot AI metrics are available; full development and holdout metrics remain pending.
 
 ## Limitations
 
-- Coverage is limited to the documented M3 scope.
+- Coverage is limited to the documented requirements and test scenarios.
 - Synthetic project data is used.
-- AI-specific requirements remain unverified.
+- Formal AI semantic evaluation remains incomplete.
 - Human review workflows are not implemented yet.
 - Construction safety and regulatory compliance
   are outside the product scope.
 - Requirements coverage does not imply exhaustive
   input or execution-path coverage.
+
+## M4.8.6b — Retry and Budget Traceability
+
+| Requirement | Behavior                             | Implementation modules              | Test evidence                                    |
+| ----------- | ------------------------------------ | ----------------------------------- | ------------------------------------------------ |
+| RET-001     | HTTP 503 only                        | retry-policy                        | retry-policy; retry-integration INT-002, INT-005 |
+| RET-002     | Bounded attempts                     | retrying-provider                   | retrying-provider; INT-003, INT-004              |
+| RET-003     | Record each attempt                  | instrumented-provider; runner       | runner; INT-002, INT-003                         |
+| RET-004     | Bounded backoff and jitter           | retry-backoff                       | retry-backoff                                    |
+| RET-005     | Cancellable backoff                  | retry-backoff; retrying-provider    | retry-backoff; INT-010                           |
+| RET-006     | Authorize each attempt               | execution-budget; retrying-provider | execution-budget; INT-008, INT-009               |
+| RET-007     | Separate measured and reserved usage | execution-budget; report            | execution-budget; INT-002, INT-004               |
+| RET-008     | Preserve deterministic findings      | hybrid-engine                       | hybrid-engine; INT-004                           |
+| RET-009     | Disable SDK retries                  | gemini                              | INT-001                                          |
+| RET-010     | Record effective configuration       | runner; report                      | runner; report; cli                              |
+| RET-011     | Retain recovered failures            | report                              | report; INT-002                                  |
+| RET-012     | Score delivered response only        | runner                              | runner; INT-010                                  |
+| RET-013     | No semantic retries                  | retrying-provider; runner           | INT-006, INT-007                                 |
+| RET-014     | Retries opt-in                       | retry-policy; cli                   | retry-policy; cli; runner                        |
+
+Module names refer to `apps/api/src/evaluation/` unless they belong to the
+existing AI provider or hybrid engine. Test names refer to corresponding
+`.test.ts` suites; INT identifiers refer to
+`apps/api/tests/evaluation/retry-integration.test.ts`.
+
+## Local Quality Evidence — M4.8.6b
+
+- Date: 2026-12-08.
+- Commit: `5aa22d7` (main and origin/main in supplied log).
+- Working tree: Clean.
+- Runtime: Node.js v22.23.5 (ENV-002).
+- ESLint, formatting, builds and type checking: Passed.
+- API: 1074 tests passed across 36 files, including 10 retry integration tests.
+- API coverage: 99.23% statements, 97.80% branches, 100% functions,
+  99.22% lines.
+- Shared test totals and coverage: Not present in supplied output.
+- CI: User reported passing integration verification; independent CI log not supplied.
+- Controlled defect verification: Not evidenced by the final supplied log.
+
+These results establish local API verification under Node.js 22,
+not final verification under the designated Node.js 24 runtime.
+Repeat the complete quality gates under Node.js 24 before live execution.

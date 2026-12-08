@@ -3,7 +3,7 @@
 ## Document Information
 
 - Project: ConstructQA
-- Version: 0.3.0
+- Version: 0.4.0
 - Status: In Progress
 - Milestone: M4.8.6
 - Owner: Project Owner & QA Engineer
@@ -106,12 +106,13 @@ Potential causes include:
 
 ## 6. Failure Register
 
-| ID      | Run                                   | Scenario           | Category    | Severity | Status |
-| ------- | ------------------------------------- | ------------------ | ----------- | -------- | ------ |
-| ENV-001 | Initial pilot                         | All executed cases | ENVIRONMENT | Medium   | CLOSED |
-| EXT-001 | Verification pilot                    | DEV-002            | EXTRACTION  | Low      | OPEN   |
-| EXT-002 | Verification pilot                    | DEV-003            | EXTRACTION  | Medium   | OPEN   |
-| OPR-001 | Development baseline attempts 1 and 2 | DEV-005, DEV-002   | OPERATIONAL | High     | OPEN   |
+| ID      | Run                                       | Scenario           | Category    | Severity | Status |
+| ------- | ----------------------------------------- | ------------------ | ----------- | -------- | ------ |
+| ENV-001 | Initial pilot                             | All executed cases | ENVIRONMENT | Medium   | CLOSED |
+| EXT-001 | Verification pilot                        | DEV-002            | EXTRACTION  | Low      | OPEN   |
+| EXT-002 | Verification pilot                        | DEV-003            | EXTRACTION  | Medium   | OPEN   |
+| OPR-001 | Development baseline attempts 1 and 2     | DEV-005, DEV-002   | OPERATIONAL | High     | OPEN   |
+| ENV-002 | Retry infrastructure quality verification | Local runtime      | ENVIRONMENT | Medium   | OPEN   |
 
 No model quality failures were observed during the
 initial live pilot.
@@ -524,10 +525,9 @@ M4.8.6a — Provider Error Observability:
 
 M4.8.6b — Controlled Retry and Budget Protection:
 
-- Pending implementation.
-- Evaluate bounded recovery from transient failures.
-- Preserve request and token budget enforcement.
-- Preserve cancellation behavior.
+- Implemented bounded HTTP 503 retries, cancellable backoff and per-attempt authorization.
+- Implemented measured and reserved token accounting and recovery reporting.
+- Ten simulated integration tests passed. Live recovery remains unverified.
 
 #### Verification Result
 
@@ -550,10 +550,26 @@ OPEN.
 The observability limitation has been addressed and
 verified through automated tests.
 
-Operational recovery remains pending.
+Operational recovery mitigation is implemented and verified with simulated
+responses. Live verification remains pending.
 
 The development baseline must be completed before
 this investigation can be closed.
+
+### ENV-002 — Recurring Runtime Version Mismatch
+
+- Category: ENVIRONMENT
+- Severity: Medium
+- Status: OPEN
+- Evidence: Final local quality log at commit `5aa22d7` reports Node.js v22.23.5.
+- Expected: Node.js 24, as designated by the project.
+- Impact: Runtime reproducibility is not established for this verification.
+- Root cause: Not confirmed; shell/NVM selection requires investigation.
+- Corrective action: Activate Node.js 24, reinstall dependencies and rerun quality gates.
+- Verification: Pending runtime output and complete quality log.
+
+ENV-001 remains a closed historical incident. No causal relationship between
+runtime selection and provider or semantic failures has been established.
 
 ## 9. Development Baseline Analysis
 

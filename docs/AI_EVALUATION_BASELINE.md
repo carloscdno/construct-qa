@@ -3,8 +3,8 @@
 ## Document Information
 
 - Project: ConstructQA
-- Version: 0.3.0
-- Status: Completed
+- Version: 0.4.0
+- Status: In Progress
 - Milestone: M4.8.6
 - Owner: Project Owner & QA Engineer
 - Last updated: 2026-12-08
@@ -97,8 +97,8 @@ discarded when configuration changes are introduced.
 | Execution                  | Dataset     | Cases | Status           |
 | -------------------------- | ----------- | ----: | ---------------- |
 | Initial pilot              | Development |     3 | Completed        |
-| Runtime verification pilot | Development |     3 | Pending          |
-| Development baseline       | Development |    24 | Pending          |
+| Runtime verification pilot | Development |     3 | Completed        |
+| Development baseline       | Development |    24 | Blocked          |
 | Development regression     | Development |   TBD | Not required yet |
 | Final holdout              | Holdout     |    16 | Pending          |
 
@@ -500,15 +500,47 @@ M4.8.6a — Provider Error Observability:
 
 M4.8.6b — Controlled Retry and Budget Protection:
 
-- Pending.
+- Implementation completed.
+- Simulated integration verification passed.
+- Live recovery verification pending.
 
 #### Baseline Decision
 
-NO-GO for another full live execution until the
-operational recovery strategy has been implemented
-and verified.
+NO-GO for live execution until runtime alignment and final quality
+verification are confirmed. The recovery strategy is implemented and
+verified with simulated provider responses.
 
 The model, prompt, ground truth, and semantic
 evaluation criteria remain unchanged.
 
 The holdout dataset remains unevaluated.
+
+## Local Quality Evidence — M4.8.6b
+
+- Date: 2026-12-08.
+- Commit: `5aa22d7` (main and origin/main in supplied log).
+- Working tree: Clean.
+- Runtime: Node.js v22.23.5 (ENV-002).
+- ESLint, formatting, builds and type checking: Passed.
+- API: 1074 tests passed across 36 files, including 10 retry integration tests.
+- API coverage: 99.23% statements, 97.80% branches, 100% functions,
+  99.22% lines.
+- Shared test totals and coverage: Not present in supplied output.
+- CI: User reported passing integration verification; independent CI log not supplied.
+- Controlled defect verification: Not evidenced by the final supplied log.
+
+These results establish local API verification under Node.js 22,
+not final verification under the designated Node.js 24 runtime.
+Repeat the complete quality gates under Node.js 24 before live execution.
+
+## Resumption Protocol
+
+After runtime and quality verification, execute a three-case development
+pilot with retries enabled, then review attempt history, budget accounting,
+output validation and semantic results. A pilot without HTTP 503 responses
+cannot establish live recovery effectiveness.
+
+Proposed full development limits: 24 cases, 36 provider attempts and
+100000 accounted tokens, subject to pilot review and explicit owner approval.
+Retain the original model, prompt, dataset and scoring criteria. Preserve
+all prior reports. Do not execute holdout before configuration freeze.
