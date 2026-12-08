@@ -2336,26 +2336,45 @@ Prompt instructions alone do not guarantee semantic correctness or resistance to
 ## ADR-030 — Final Targeted Prompt Refinement
 
 - Date: 2026-12-08
-- Status: Proposed
+- Status: Accepted
 - Milestone: M4.8.6c.7
 
 ### Context
 
-Prompt 1.1.0 improved the development pass rate from 45.83% to 70.83%. Eight scenarios recovered, two regressed, and all deterministic findings remained identical. Residual failures concentrate on condition extraction and temporal reasoning.
+Prompt version 1.1.0 improved the development scenario pass rate from 45.83% to 70.83% and extraction accuracy from 79.37% to 87.88%.
+
+Four semantic findings remain open: EXT-001, EXT-002, EXT-003 and CON-001.
 
 ### Decision
 
-Propose one final targeted v1.2.0 refinement of extraction granularity, null handling, qualifier preservation and temporal reasoning. Preserve duplicate and injection instructions, model, validators, datasets and scoring. Retain official exact-match results.
+Introduce prompt version 1.2.0 as the final planned development optimization.
+
+Refine extraction granularity, condition null handling, contradictory claim extraction, component qualifiers and temporal reasoning.
+
+Preserve duplicate detection, prompt injection instructions, model configuration, datasets, evaluation criteria and validation architecture.
 
 ### Rationale & Trade-offs
 
-Limit overfitting and scope growth while addressing material residual failures. A single run does not establish stable model performance. Remaining limitations may require explicit acceptance rather than further tuning.
+A targeted refinement reduces the risk of disturbing previously successful behavior.
+
+Exact-match scoring limitations remain documented. Additional prompt instructions may increase token consumption and introduce unintended semantic regressions.
+
+Further optimization requires explicit justification rather than pursuing perfect synthetic benchmark performance.
 
 ### Verification
 
-- Paired comparison: 24/24 case definitions and deterministic findings identical.
-- Prompt implementation, contract tests, quality gates and final development regression: Pending.
-- Configuration freeze and holdout: Pending.
+- Prompt version 1.2.0: Implemented.
+- Targeted contract tests: 53 passed.
+- Additional contract tests: 8.
+- Controlled defect verification: 4/4 passed.
+- Obsolete prompt version references: Reviewed.
+- Local quality gates: Passed.
+- CI verification: Pending.
+- Final development regression: Pending.
+- Configuration freeze: Pending.
+- Holdout evaluation: Pending.
+
+Contract verification does not establish semantic correctness. Remaining findings must be evaluated using live regression evidence.
 
 ---
 

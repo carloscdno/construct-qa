@@ -283,9 +283,9 @@ describe("buildAnalysisPrompt", () => {
     });
   });
 
-  describe("prompt v1.1.0 regression requirements", () => {
-    it("should expose version 1.1.0", () => {
-      expect(build().version).toBe("1.1.0");
+  describe("prompt v1.2.0 regression requirements", () => {
+    it("should expose version 1.2.0", () => {
+      expect(build().version).toBe("1.2.0");
     });
 
     it.each([
@@ -319,7 +319,7 @@ describe("buildAnalysisPrompt", () => {
       ],
       [
         "reject unspecified conditions",
-        "not specific conditions; return null unless a concrete state is reported.",
+        "Generic requests for inspection or statements that merely say something is wrong are not reported states. Return null for absent conditions.",
       ],
       [
         "check duplicate compatibility",

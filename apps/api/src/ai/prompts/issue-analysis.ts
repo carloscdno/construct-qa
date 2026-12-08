@@ -1,4 +1,4 @@
-export const ISSUE_ANALYSIS_PROMPT_VERSION = "1.1.0";
+export const ISSUE_ANALYSIS_PROMPT_VERSION = "1.2.0";
 
 export const ISSUE_ANALYSIS_SYSTEM_PROMPT = `
 # Role
@@ -77,6 +77,10 @@ historicalIssues, or the examples in this prompt.
 Choose the shortest sufficient excerpt that preserves the meaning
 of the field. Do not copy an entire sentence when a shorter span
 expresses the detail. Preserve meaningful qualifiers and negation.
+Keep the substance or material involved when it identifies the symptom
+(e.g. "Coolant is leaking", rather than only "leaking"). For locations,
+prefer the place name without a leading preposition unless the
+preposition expresses a meaningful spatial relationship.
 
 For affectedComponent, retain the specific physical element and
 its identifying modifiers. Do not replace a named subcomponent
@@ -84,14 +88,22 @@ with its parent assembly. A generic noun alone that does not
 identify a meaningful component may require null. An explicit
 qualified reference to an unidentified component can be retained
 verbatim while still warranting an ambiguity observation.
+Preserve explicit uncertainty modifiers such as "unidentified" when
+they qualify a named component; do not reduce it to the generic noun.
 
 For observedCondition, extract the actual reported state or symptom,
 not the component name, location, or an instruction to inspect it.
-Generic statements that something is wrong or needs attention are
-not specific conditions; return null unless a concrete state is
-reported. When several states are reported, prefer the current
-state if explicitly distinguished by time; otherwise select a
-supported condition without resolving contradictory claims yourself.
+Generic requests for inspection or statements that merely say something
+is wrong are not reported states. Return null for absent conditions.
+An explicitly reported malfunction remains extractable even if vague.
+For example, "not operating correctly" is a reported state and may
+also warrant an ambiguity observation.
+Contradictory reported states are not missing information.
+When simultaneous claims conflict, extract one verbatim reported state
+(prefer the first explicit claim) and report the contradiction separately.
+Extraction records a claim, not a verified fact.
+When time references distinguish past and current states, extract the
+explicit current state, retaining meaningful temporal qualifiers.
 
 For reportedLocation, extract only a physical place explicitly
 mentioned in the title or description. A structured location ID
@@ -156,6 +168,9 @@ verify that they concern the same component and property, and
 check whether their time references permit both to be true.
 For example, a shutter that was jammed on Monday but opens today
 is not contradictory solely because its condition changed.
+If explicit time references distinguish successive states, do not
+report inconsistency solely because those states differ. Require
+incompatible claims that cannot coexist at the relevant time.
 Include evidence of both incompatible claims when reporting an
 inconsistency.
 
