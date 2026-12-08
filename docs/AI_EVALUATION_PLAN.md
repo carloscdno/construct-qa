@@ -1,6 +1,6 @@
 # ConstructQA AI Evaluation Plan
 
-- Version: 0.5.0
+- Version: 0.6.0
 - Milestone: M4.8
 - Status: Accepted
 
@@ -178,3 +178,27 @@ live execution. Operational recovery is reported separately from semantic
 success; a recovered response can still fail validation or scoring.
 Historical reports without retry or budget metadata must not be interpreted
 as having zero reservations or zero retries.
+
+## Post-Baseline Regression Proposal
+
+Reference run: `8c2cadff-1e88-4750-8cf0-d0f989c0676c`. The baseline completed all 24 cases.
+The following targets are proposed, not accepted release gates.
+
+| Metric                      | Baseline | Proposed target |
+| --------------------------- | -------: | --------------: |
+| Scenario pass rate          |   45.83% |           >=75% |
+| Overall extraction accuracy |   79.37% |           >=90% |
+| observedCondition accuracy  |   52.38% |           >=85% |
+| Duplicate precision         |      75% |           >=90% |
+
+Require full development execution, no grounding rejections, no incorrect
+duplicate findings in known injection cases, and no deterministic regression.
+Review recall, semantic coverage and all failed cases to avoid improving
+precision by suppressing valid findings. Compare denominators explicitly.
+Keep the original dataset and scoring unchanged for comparability.
+Any justified ground-truth correction requires separate versioning and
+explicit reporting, not retroactive alteration of the baseline.
+
+Freeze the chosen prompt, model, configuration, dataset and acceptance
+criteria before holdout execution. Development targets do not automatically
+become holdout acceptance criteria. Owner approval is required.

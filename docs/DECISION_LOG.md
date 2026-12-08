@@ -2213,7 +2213,7 @@ and synthetic data limits generalizability.
 - Runtime verification pilot: Completed.
 - Runtime deviation ENV-001: Closed.
 - Pilot extraction failures: Registered for analysis.
-- Development baseline: Blocked.
+- Development baseline: Completed (24/24; 11 passed).
 - Holdout evaluation: Pending.
 
 ## ADR-027 — Preserve Provider Error Diagnostics
@@ -2250,7 +2250,7 @@ automatic recovery.
 ### Verification
 
 - Provider and telemetry tests: Passed.
-- Report diagnostics tests: Passd.
+- Report diagnostics tests: Passed.
 - Integration tests: Passed.
 - Controlled defect verification: Passed.
 - Local quality gates: Passed.
@@ -2288,10 +2288,42 @@ and provider availability remain uncertain.
 - API tests: 1074 passed, including 10 retry integration tests.
 - API coverage: 99.23% statements, 97.80% branches, 100% functions, 99.22% lines.
 - Evidence commit: `5aa22d7`.
-- Runtime deviation ENV-002: Open; repeat quality gates under Node.js 24.
-- Live recovery and complete development baseline: Pending.
+- Runtime deviation ENV-002: Closed for live evaluation; Node.js 24 recorded in both subsequent reports. Historical quality log remains Node.js 22 evidence.
+- Complete development baseline: Passed operationally; no provider errors.
+- Live recovery: Pending; no HTTP 503 occurred.
 
 See [Retry and Budget Policy](RETRY_AND_BUDGET_POLICY.md).
+
+---
+
+## ADR-029 — Evidence-Based Prompt Optimization
+
+- Date: 2026-12-08
+- Status: Proposed
+- Milestone: M4.8.6
+
+### Context
+
+Development run `8c2cadff-1e88-4750-8cf0-d0f989c0676c` completed 24/24 cases,
+with 11 passes, 79.37% extraction accuracy and one grounding rejection.
+
+### Decision
+
+Propose prompt 1.1.0 addressing extraction granularity, missing information,
+component specificity, temporal reasoning, duplicate evidence and untrusted
+input. Preserve model, scoring, datasets and validation architecture.
+
+### Rationale & Trade-offs
+
+A controlled prompt-only change supports comparison. Development tuning
+may overfit synthetic examples; longer prompts may increase token usage.
+Grounding remains necessary but insufficient for semantic correctness.
+
+### Verification
+
+- Full baseline: Completed.
+- Prompt implementation and development regression: Pending.
+- Configuration freeze and holdout: Pending.
 
 ---
 

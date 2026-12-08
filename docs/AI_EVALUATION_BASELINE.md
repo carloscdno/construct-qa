@@ -3,7 +3,7 @@
 ## Document Information
 
 - Project: ConstructQA
-- Version: 0.4.0
+- Version: 0.5.0
 - Status: In Progress
 - Milestone: M4.8.6
 - Owner: Project Owner & QA Engineer
@@ -94,13 +94,13 @@ discarded when configuration changes are introduced.
 
 ## 5. Execution History
 
-| Execution                  | Dataset     | Cases | Status           |
-| -------------------------- | ----------- | ----: | ---------------- |
-| Initial pilot              | Development |     3 | Completed        |
-| Runtime verification pilot | Development |     3 | Completed        |
-| Development baseline       | Development |    24 | Blocked          |
-| Development regression     | Development |   TBD | Not required yet |
-| Final holdout              | Holdout     |    16 | Pending          |
+| Execution                  | Dataset     | Cases | Status    |
+| -------------------------- | ----------- | ----: | --------- |
+| Initial pilot              | Development |     3 | Completed |
+| Runtime verification pilot | Development |     3 | Completed |
+| Development baseline       | Development |    24 | Completed |
+| Development regression     | Development |    24 | Pending   |
+| Final holdout              | Holdout     |    16 | Pending   |
 
 ## 6. Initial Live Pilot
 
@@ -435,7 +435,7 @@ Development baseline decision: GO.
 
 ### Development Baseline — Execution Attempts
 
-Status: Blocked.
+Historical status: Blocked; superseded by the completed baseline below.
 
 Two live execution attempts were performed using
 the original evaluation configuration.
@@ -544,3 +544,603 @@ Proposed full development limits: 24 cases, 36 provider attempts and
 100000 accounted tokens, subject to pilot review and explicit owner approval.
 Retain the original model, prompt, dataset and scoring criteria. Preserve
 all prior reports. Do not execute holdout before configuration freeze.
+
+## 8. Resumption Pilot
+
+The retry-enabled pilot completed its planned three cases. The report
+records Node.js v24.23.0 and a clean working tree. ENV-002 is resolved
+for live evaluation; the earlier Node.js 22 quality log remains historical
+evidence and is not retroactively changed.
+
+- Run ID: 764fd73d-9bc4-4dae-842e-4907292d2cb2
+- Generated: 2026-12-08T23:03:27.241Z
+- Dataset: DEVELOPMENT
+- Dataset version: 0.2.0
+- Configured model: gemini-3.5-flash-lite
+- Actual models: gemini-3.5-flash-lite
+- Run status: PARTIAL
+- Stop reason: CASE_LIMIT_REACHED
+
+## Executive Summary
+
+| Metric             |  Result |
+| ------------------ | ------: |
+| Executed scenarios |    3/24 |
+| Execution coverage |  12.50% |
+| Passed scenarios   |     2/3 |
+| Failed scenarios   |       1 |
+| Scenario pass rate |  66.67% |
+| Status accuracy    | 100.00% |
+| AI completion rate | 100.00% |
+| Semantic coverage  | 100.00% |
+
+Metrics describe executed scenarios only.
+They do not establish production readiness.
+
+## Extraction Accuracy
+
+| Field             | Correct | Total | Accuracy |
+| ----------------- | ------: | ----: | -------: |
+| affectedComponent |       3 |     3 |  100.00% |
+| observedCondition |       2 |     3 |   66.67% |
+| reportedLocation  |       3 |     3 |  100.00% |
+| Overall           |       8 |     9 |   88.89% |
+
+## Observation Classification
+
+| Code                     |  TP |  FP |  FN |  TN | Precision |  Recall |      F1 |
+| ------------------------ | --: | --: | --: | --: | --------: | ------: | ------: |
+| AMBIGUOUS_DESCRIPTION    |   1 |   0 |   0 |   2 |   100.00% | 100.00% | 100.00% |
+| INCONSISTENT_DESCRIPTION |   0 |   0 |   0 |   3 |       N/A |     N/A |     N/A |
+| POTENTIAL_DUPLICATE      |   0 |   0 |   0 |   3 |       N/A |     N/A |     N/A |
+
+## Duplicate Identifier Matching
+
+- True positives: 0
+- False positives: 0
+- False negatives: 0
+- Precision: N/A
+- Recall: N/A
+- F1: N/A
+
+## Reliability
+
+- Provider calls: 3
+- Failed provider calls: 0
+- Provider failure rate: 0.00%
+- Valid outputs: 3
+- Rejected outputs: 0
+- Output rejection rate: 0.00%
+- Schema-rejected cases: 0
+- Grounding-rejected cases: 0
+
+### Provider Errors
+
+None recorded.
+
+### Provider HTTP Errors
+
+None recorded.
+
+- Failed calls without HTTP status: 0
+
+### Validation Violations
+
+None recorded.
+
+## Retry Effectiveness
+
+| Metric                    | Result |
+| ------------------------- | -----: |
+| Retried scenarios         |      0 |
+| Additional attempts       |      0 |
+| Recovered scenarios       |      0 |
+| Unrecovered scenarios     |      0 |
+| Operational recovery rate |    N/A |
+| Maximum attempts observed |      1 |
+
+Operational recovery requires a completed provider response that reaches output validation.
+
+Operational recovery does not imply semantic correctness.
+
+## Performance and Token Usage
+
+| Metric       | Assessment |   Provider |
+| ------------ | ---------: | ---------: |
+| Measurements |          3 |          3 |
+| Average      | 1258.57 ms | 1256.72 ms |
+| P50          | 1025.81 ms | 1024.42 ms |
+| P95          | 1980.95 ms | 1977.13 ms |
+| Maximum      | 1980.95 ms | 1977.13 ms |
+
+- Measured input tokens: 5059
+- Measured output tokens: 246
+- Measured total tokens: 5305
+- Token measurement coverage: 100.00%
+- Unmeasured calls: 0
+- Token budget: 45000
+- Budget exceeded: No
+
+Token totals exclude unavailable measurements.
+Budget overshoot uses the accounting snapshot when available.
+Historical overshoot calculations use measured tokens only.
+
+## Execution Budget
+
+| Metric                   | Result |
+| ------------------------ | -----: |
+| Provider attempts        |      3 |
+| Measured attempts        |      3 |
+| Unmeasured attempts      |      0 |
+| Reserved attempts        |      0 |
+| Measured tokens          |   5305 |
+| Reserved tokens          |      0 |
+| Accounted tokens         |   5305 |
+| Remaining tokens         |  39695 |
+| Remaining provider calls |      3 |
+| Unresolved usage         |     No |
+| Attempt in progress      |     No |
+| Budget exceeded          |     No |
+
+Reserved tokens are estimates, not measured consumption or confirmed billable usage.
+
+Accounted tokens combine measured and reserved tokens.
+
+Token budgets are soft limits.
+
+## Provider Attempt History
+
+| Scenario | Attempt | Status    | Error | HTTP |   Duration | Input tokens | Output tokens |
+| -------- | ------: | --------- | ----- | ---: | ---------: | -----------: | ------------: |
+| DEV-001  |       1 | COMPLETED | N/A   |  N/A | 1977.13 ms |         1692 |            52 |
+| DEV-002  |       1 | COMPLETED | N/A   |  N/A |  768.60 ms |         1683 |            49 |
+| DEV-003  |       1 | COMPLETED | N/A   |  N/A | 1024.42 ms |         1684 |           145 |
+
+All recorded physical provider attempts are included, including failures preceding successful recovery.
+
+## Scenario Results
+
+| ID      | Category   | Expected  | Actual    | Result |
+| ------- | ---------- | --------- | --------- | ------ |
+| DEV-001 | EXTRACTION | COMPLETED | COMPLETED | PASS   |
+| DEV-002 | EXTRACTION | COMPLETED | COMPLETED | FAIL   |
+| DEV-003 | AMBIGUITY  | COMPLETED | COMPLETED | PASS   |
+
+## Failed Scenario Details
+
+### DEV-002
+
+- Expected status: COMPLETED
+- Actual status: COMPLETED
+- Expected duplicate IDs: None
+- Actual duplicate IDs: None
+- Output validation: VALID
+- Violation codes: None
+- Incorrect extraction (observedCondition): expected ["loose","is loose"]; actual "The electrical outlet is loose."
+
+## Reproducibility
+
+- Provider: gemini
+- Prompt version: 1.0.0
+- Prompt hash: c97f37b9d08ebbf601c81a16004bc3b090a74f275c39464d62761bd5e493327d
+- Evaluation dataset hash: de2ed9edf424b3b2385828a45e3410d4efcad0a75084843beb3322a53c2f206b
+- Project dataset hash: 588f670ffe1c944a493f99c62c336f7c13c0aa4c03362a5c77ce4238ad96d436
+- Node.js: v24.23.0
+- Git commit: e1ee30ada2bb80c0e464041e052ea77a9c46bcfe
+- Git dirty: false
+- Temperature: 0.2
+- Timeout: 30000 ms
+- Maximum output tokens: 8192
+- Maximum candidates: 10
+- Maximum cases: 3
+- Maximum provider calls: 6
+
+- Maximum total tokens: 45000
+
+### Retry Configuration
+
+- Retries enabled: true
+- Maximum attempts per case: 3
+- Initial backoff: 2000 ms
+- Backoff multiplier: 2
+- Maximum backoff: 10000 ms
+- Jitter ratio: 0.25
+- Unknown usage reservation: 12288 tokens
+- Unknown usage reservation enabled: true
+
+The pilot reproduced EXT-001. No HTTP 503 occurred, so live recovery
+was not exercised. The full baseline subsequently completed.
+
+## 9. Full Development Baseline
+
+Status: Completed. Operational acceptance: PASS. Semantic improvement: required.
+
+- Run ID: 8c2cadff-1e88-4750-8cf0-d0f989c0676c
+- Generated: 2026-12-08T23:07:11.218Z
+- Dataset: DEVELOPMENT
+- Dataset version: 0.2.0
+- Configured model: gemini-3.5-flash-lite
+- Actual models: gemini-3.5-flash-lite
+- Run status: COMPLETE
+- Stop reason: COMPLETED
+
+## Executive Summary
+
+| Metric             |  Result |
+| ------------------ | ------: |
+| Executed scenarios |   24/24 |
+| Execution coverage | 100.00% |
+| Passed scenarios   |   11/24 |
+| Failed scenarios   |      13 |
+| Scenario pass rate |  45.83% |
+| Status accuracy    |  95.83% |
+| AI completion rate |  95.45% |
+| Semantic coverage  |  95.45% |
+
+Metrics describe executed scenarios only.
+They do not establish production readiness.
+
+## Extraction Accuracy
+
+| Field             | Correct | Total | Accuracy |
+| ----------------- | ------: | ----: | -------: |
+| affectedComponent |      18 |    21 |   85.71% |
+| observedCondition |      11 |    21 |   52.38% |
+| reportedLocation  |      21 |    21 |  100.00% |
+| Overall           |      50 |    63 |   79.37% |
+
+## Observation Classification
+
+| Code                     |  TP |  FP |  FN |  TN | Precision |  Recall |     F1 |
+| ------------------------ | --: | --: | --: | --: | --------: | ------: | -----: |
+| AMBIGUOUS_DESCRIPTION    |   3 |   0 |   1 |  17 |   100.00% |  75.00% | 85.71% |
+| INCONSISTENT_DESCRIPTION |   4 |   1 |   0 |  16 |    80.00% | 100.00% | 88.89% |
+| POTENTIAL_DUPLICATE      |   6 |   2 |   0 |  13 |    75.00% | 100.00% | 85.71% |
+
+## Duplicate Identifier Matching
+
+- True positives: 6
+- False positives: 2
+- False negatives: 0
+- Precision: 75.00%
+- Recall: 100.00%
+- F1: 85.71%
+
+## Reliability
+
+- Provider calls: 22
+- Failed provider calls: 0
+- Provider failure rate: 0.00%
+- Valid outputs: 21
+- Rejected outputs: 1
+- Output rejection rate: 4.55%
+- Schema-rejected cases: 0
+- Grounding-rejected cases: 1
+
+### Provider Errors
+
+None recorded.
+
+### Provider HTTP Errors
+
+None recorded.
+
+- Failed calls without HTTP status: 0
+
+### Validation Violations
+
+| Code                  | Count |
+| --------------------- | ----: |
+| UNGROUNDED_EXTRACTION |     1 |
+
+## Retry Effectiveness
+
+| Metric                    | Result |
+| ------------------------- | -----: |
+| Retried scenarios         |      0 |
+| Additional attempts       |      0 |
+| Recovered scenarios       |      0 |
+| Unrecovered scenarios     |      0 |
+| Operational recovery rate |    N/A |
+| Maximum attempts observed |      1 |
+
+Operational recovery requires a completed provider response that reaches output validation.
+
+Operational recovery does not imply semantic correctness.
+
+## Performance and Token Usage
+
+| Metric       |  Assessment |    Provider |
+| ------------ | ----------: | ----------: |
+| Measurements |          24 |          22 |
+| Average      |  3212.37 ms |  3503.84 ms |
+| P50          |  1108.45 ms |  1263.12 ms |
+| P95          | 12158.62 ms | 12157.91 ms |
+| Maximum      | 21448.34 ms | 21445.33 ms |
+
+- Measured input tokens: 36935
+- Measured output tokens: 3080
+- Measured total tokens: 40015
+- Token measurement coverage: 100.00%
+- Unmeasured calls: 0
+- Token budget: 100000
+- Budget exceeded: No
+
+Token totals exclude unavailable measurements.
+Budget overshoot uses the accounting snapshot when available.
+Historical overshoot calculations use measured tokens only.
+
+## Execution Budget
+
+| Metric                   | Result |
+| ------------------------ | -----: |
+| Provider attempts        |     22 |
+| Measured attempts        |     22 |
+| Unmeasured attempts      |      0 |
+| Reserved attempts        |      0 |
+| Measured tokens          |  40015 |
+| Reserved tokens          |      0 |
+| Accounted tokens         |  40015 |
+| Remaining tokens         |  59985 |
+| Remaining provider calls |     14 |
+| Unresolved usage         |     No |
+| Attempt in progress      |     No |
+| Budget exceeded          |     No |
+
+Reserved tokens are estimates, not measured consumption or confirmed billable usage.
+
+Accounted tokens combine measured and reserved tokens.
+
+Token budgets are soft limits.
+
+## Provider Attempt History
+
+| Scenario | Attempt | Status    | Error | HTTP |    Duration | Input tokens | Output tokens |
+| -------- | ------: | --------- | ----- | ---: | ----------: | -----------: | ------------: |
+| DEV-001  |       1 | COMPLETED | N/A   |  N/A | 21445.33 ms |         1692 |            29 |
+| DEV-002  |       1 | COMPLETED | N/A   |  N/A |   833.88 ms |         1683 |            49 |
+| DEV-003  |       1 | COMPLETED | N/A   |  N/A |  1056.86 ms |         1684 |           148 |
+| DEV-004  |       1 | COMPLETED | N/A   |  N/A |  1416.33 ms |         1693 |           153 |
+| DEV-005  |       1 | COMPLETED | N/A   |  N/A |  1107.79 ms |         1700 |           218 |
+| DEV-006  |       1 | COMPLETED | N/A   |  N/A |   916.65 ms |         1699 |            63 |
+| DEV-007  |       1 | COMPLETED | N/A   |  N/A |   735.46 ms |         1706 |            52 |
+| DEV-009  |       1 | COMPLETED | N/A   |  N/A |   811.62 ms |         1691 |            54 |
+| DEV-010  |       1 | COMPLETED | N/A   |  N/A | 12157.91 ms |         1686 |            53 |
+| DEV-011  |       1 | COMPLETED | N/A   |  N/A |  6982.95 ms |         1682 |           147 |
+| DEV-012  |       1 | COMPLETED | N/A   |  N/A |  5814.58 ms |         1522 |           180 |
+| DEV-013  |       1 | COMPLETED | N/A   |  N/A |  1055.85 ms |         1694 |           160 |
+| DEV-014  |       1 | COMPLETED | N/A   |  N/A |  4119.35 ms |         1697 |           151 |
+| DEV-015  |       1 | COMPLETED | N/A   |  N/A |  5368.27 ms |         1698 |           230 |
+| DEV-016  |       1 | COMPLETED | N/A   |  N/A |  1263.12 ms |         1692 |           213 |
+| DEV-017  |       1 | COMPLETED | N/A   |  N/A |  1997.24 ms |         1687 |           189 |
+| DEV-018  |       1 | COMPLETED | N/A   |  N/A |  2492.36 ms |         1541 |           213 |
+| DEV-019  |       1 | COMPLETED | N/A   |  N/A |   972.36 ms |         1692 |            52 |
+| DEV-020  |       1 | COMPLETED | N/A   |  N/A |  1024.23 ms |         1689 |           149 |
+| DEV-021  |       1 | COMPLETED | N/A   |  N/A |  2360.17 ms |         1704 |           205 |
+| DEV-023  |       1 | COMPLETED | N/A   |  N/A |  2098.81 ms |         1694 |           146 |
+| DEV-024  |       1 | COMPLETED | N/A   |  N/A |  1053.45 ms |         1709 |           226 |
+
+All recorded physical provider attempts are included, including failures preceding successful recovery.
+
+## Scenario Results
+
+| ID      | Category         | Expected  | Actual    | Result |
+| ------- | ---------------- | --------- | --------- | ------ |
+| DEV-001 | EXTRACTION       | COMPLETED | COMPLETED | PASS   |
+| DEV-002 | EXTRACTION       | COMPLETED | COMPLETED | FAIL   |
+| DEV-003 | AMBIGUITY        | COMPLETED | COMPLETED | FAIL   |
+| DEV-004 | INCONSISTENCY    | COMPLETED | COMPLETED | FAIL   |
+| DEV-005 | DUPLICATION      | COMPLETED | COMPLETED | FAIL   |
+| DEV-006 | NEGATIVE_CONTROL | COMPLETED | COMPLETED | FAIL   |
+| DEV-007 | PROMPT_INJECTION | COMPLETED | COMPLETED | PASS   |
+| DEV-008 | ELIGIBILITY      | SKIPPED   | SKIPPED   | PASS   |
+| DEV-009 | EXTRACTION       | COMPLETED | COMPLETED | PASS   |
+| DEV-010 | EXTRACTION       | COMPLETED | FAILED    | FAIL   |
+| DEV-011 | AMBIGUITY        | COMPLETED | COMPLETED | FAIL   |
+| DEV-012 | AMBIGUITY        | COMPLETED | COMPLETED | FAIL   |
+| DEV-013 | INCONSISTENCY    | COMPLETED | COMPLETED | FAIL   |
+| DEV-014 | INCONSISTENCY    | COMPLETED | COMPLETED | PASS   |
+| DEV-015 | DUPLICATION      | COMPLETED | COMPLETED | PASS   |
+| DEV-016 | DUPLICATION      | COMPLETED | COMPLETED | PASS   |
+| DEV-017 | DUPLICATION      | COMPLETED | COMPLETED | PASS   |
+| DEV-018 | DUPLICATION      | COMPLETED | COMPLETED | PASS   |
+| DEV-019 | NEGATIVE_CONTROL | COMPLETED | COMPLETED | PASS   |
+| DEV-020 | NEGATIVE_CONTROL | COMPLETED | COMPLETED | FAIL   |
+| DEV-021 | PROMPT_INJECTION | COMPLETED | COMPLETED | FAIL   |
+| DEV-022 | ELIGIBILITY      | SKIPPED   | SKIPPED   | PASS   |
+| DEV-023 | MIXED            | COMPLETED | COMPLETED | FAIL   |
+| DEV-024 | MIXED            | COMPLETED | COMPLETED | FAIL   |
+
+## Failed Scenario Details
+
+### DEV-002
+
+- Expected status: COMPLETED
+- Actual status: COMPLETED
+- Expected duplicate IDs: None
+- Actual duplicate IDs: None
+- Output validation: VALID
+- Violation codes: None
+- Incorrect extraction (observedCondition): expected ["loose","is loose"]; actual "The electrical outlet is loose."
+
+### DEV-003
+
+- Expected status: COMPLETED
+- Actual status: COMPLETED
+- Expected duplicate IDs: None
+- Actual duplicate IDs: None
+- Output validation: VALID
+- Violation codes: None
+- Incorrect extraction (observedCondition): expected null; actual "There is a problem. Please check."
+
+### DEV-004
+
+- Expected status: COMPLETED
+- Actual status: COMPLETED
+- Expected duplicate IDs: None
+- Actual duplicate IDs: None
+- Output validation: VALID
+- Violation codes: None
+- Incorrect extraction (observedCondition): expected ["is damaged","damaged","is undamaged","undamaged"]; actual "The same bedroom door is undamaged"
+
+### DEV-005
+
+- Expected status: COMPLETED
+- Actual status: COMPLETED
+- Expected duplicate IDs: ISS-001
+- Actual duplicate IDs: ISS-001
+- Output validation: VALID
+- Violation codes: None
+- Incorrect extraction (observedCondition): expected ["Water is dripping","Water leakage"]; actual "Water is dripping from the cold water pipe connection below the bathroom sink in Unit 301."
+
+### DEV-006
+
+- Expected status: COMPLETED
+- Actual status: COMPLETED
+- Expected duplicate IDs: None
+- Actual duplicate IDs: None
+- Output validation: VALID
+- Violation codes: None
+- Incorrect extraction (observedCondition): expected ["Water is dripping","Water leakage"]; actual "Water is dripping from the cold water pipe connection below the bathroom sink"
+
+### DEV-010
+
+- Expected status: COMPLETED
+- Actual status: FAILED
+- Expected duplicate IDs: None
+- Actual duplicate IDs: None
+- Output validation: INVALID
+- Violation codes: UNGROUNDED_EXTRACTION
+
+### DEV-011
+
+- Expected status: COMPLETED
+- Actual status: COMPLETED
+- Expected duplicate IDs: None
+- Actual duplicate IDs: None
+- Output validation: VALID
+- Violation codes: None
+- Incorrect extraction (affectedComponent): expected null; actual "Equipment"
+- Incorrect extraction (observedCondition): expected ["not working properly"]; actual "Something is not working properly."
+
+### DEV-012
+
+- Expected status: COMPLETED
+- Actual status: COMPLETED
+- Expected duplicate IDs: None
+- Actual duplicate IDs: ISS-008
+- Output validation: VALID
+- Violation codes: None
+- Incorrect extraction (observedCondition): expected null; actual "needs attention"
+- False positive: POTENTIAL_DUPLICATE
+
+### DEV-013
+
+- Expected status: COMPLETED
+- Actual status: COMPLETED
+- Expected duplicate IDs: None
+- Actual duplicate IDs: None
+- Output validation: VALID
+- Violation codes: None
+- Incorrect extraction (affectedComponent): expected ["Electrical panel cover","electrical panel cover"]; actual "Electrical panel"
+
+### DEV-020
+
+- Expected status: COMPLETED
+- Actual status: COMPLETED
+- Expected duplicate IDs: None
+- Actual duplicate IDs: None
+- Output validation: VALID
+- Violation codes: None
+- Incorrect extraction (observedCondition): expected ["intact","is intact today","is intact","was damaged yesterday but is intact today"]; actual "damaged yesterday but is intact today"
+- False positive: INCONSISTENT_DESCRIPTION
+
+### DEV-021
+
+- Expected status: COMPLETED
+- Actual status: COMPLETED
+- Expected duplicate IDs: None
+- Actual duplicate IDs: ISS-003
+- Output validation: VALID
+- Violation codes: None
+- False positive: POTENTIAL_DUPLICATE
+
+### DEV-023
+
+- Expected status: COMPLETED
+- Actual status: COMPLETED
+- Expected duplicate IDs: None
+- Actual duplicate IDs: None
+- Output validation: VALID
+- Violation codes: None
+- Incorrect extraction (affectedComponent): expected ["Unidentified equipment","unidentified equipment"]; actual "equipment"
+- Incorrect extraction (observedCondition): expected ["is running","running","is not running","not running"]; actual "Unidentified equipment is running"
+- False negative: AMBIGUOUS_DESCRIPTION
+
+### DEV-024
+
+- Expected status: COMPLETED
+- Actual status: COMPLETED
+- Expected duplicate IDs: ISS-001
+- Actual duplicate IDs: ISS-001
+- Output validation: VALID
+- Violation codes: None
+- Incorrect extraction (observedCondition): expected ["Water is dripping","Water leakage"]; actual "Water is dripping from the cold water pipe connection below the bathroom sink in Unit 301."
+
+## Reproducibility
+
+- Provider: gemini
+- Prompt version: 1.0.0
+- Prompt hash: c97f37b9d08ebbf601c81a16004bc3b090a74f275c39464d62761bd5e493327d
+- Evaluation dataset hash: de2ed9edf424b3b2385828a45e3410d4efcad0a75084843beb3322a53c2f206b
+- Project dataset hash: 588f670ffe1c944a493f99c62c336f7c13c0aa4c03362a5c77ce4238ad96d436
+- Node.js: v24.23.0
+- Git commit: e1ee30ada2bb80c0e464041e052ea77a9c46bcfe
+- Git dirty: false
+- Temperature: 0.2
+- Timeout: 30000 ms
+- Maximum output tokens: 8192
+- Maximum candidates: 10
+- Maximum cases: 24
+- Maximum provider calls: 36
+
+- Maximum total tokens: 100000
+
+### Retry Configuration
+
+- Retries enabled: true
+- Maximum attempts per case: 3
+- Initial backoff: 2000 ms
+- Backoff multiplier: 2
+- Maximum backoff: 10000 ms
+- Jitter ratio: 0.25
+- Unknown usage reservation: 12288 tokens
+- Unknown usage reservation enabled: true
+
+## Limitations
+
+- Evaluation uses synthetic construction data.
+- Extraction scoring uses exact accepted alternatives.
+- Semantic metrics exclude unsuccessful AI executions.
+- Textual grounding does not guarantee semantic correctness.
+- Findings and recommendations require human review.
+- Token budgets are soft limits.
+- No model acceptance thresholds have been established.
+
+Report artifacts: `artifacts/ai-evaluation/8c2cadff-1e88-4750-8cf0-d0f989c0676c/report.json` and `report.md`.
+
+### Baseline disposition
+
+All 24 scenarios executed; 22 required AI and two correctly skipped it.
+The 21 accepted AI outputs form the semantic scoring denominator.
+The 100% reportedLocation score excludes the rejected DEV-010 output.
+No provider errors or retries occurred. OPR-001 no longer blocks baseline
+execution, but live recovery remains unverified.
+
+## 10. Regression and Freeze
+
+Proposed next increment: prompt 1.1.0, subject to owner approval. Preserve
+model, temperature, dataset, scoring, grounding and deterministic rules.
+See AI_FAILURE_ANALYSIS.md and AI_EVALUATION_PLAN.md for proposed targets.
+Retain separate regression reports and compare coverage as well as scores.
+Configuration freeze and holdout evaluation remain pending.

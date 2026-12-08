@@ -3,7 +3,7 @@
 ## Document Information
 
 - Project: ConstructQA
-- Version: 0.4.0
+- Version: 0.5.0
 - Status: In Progress
 - Milestone: M4.8.6
 - Owner: Project Owner & QA Engineer
@@ -106,13 +106,13 @@ Potential causes include:
 
 ## 6. Failure Register
 
-| ID      | Run                                       | Scenario           | Category    | Severity | Status |
-| ------- | ----------------------------------------- | ------------------ | ----------- | -------- | ------ |
-| ENV-001 | Initial pilot                             | All executed cases | ENVIRONMENT | Medium   | CLOSED |
-| EXT-001 | Verification pilot                        | DEV-002            | EXTRACTION  | Low      | OPEN   |
-| EXT-002 | Verification pilot                        | DEV-003            | EXTRACTION  | Medium   | OPEN   |
-| OPR-001 | Development baseline attempts 1 and 2     | DEV-005, DEV-002   | OPERATIONAL | High     | OPEN   |
-| ENV-002 | Retry infrastructure quality verification | Local runtime      | ENVIRONMENT | Medium   | OPEN   |
+| ID      | Run                                       | Scenario           | Category    | Severity | Status                    |
+| ------- | ----------------------------------------- | ------------------ | ----------- | -------- | ------------------------- |
+| ENV-001 | Initial pilot                             | All executed cases | ENVIRONMENT | Medium   | CLOSED                    |
+| EXT-001 | Verification pilot                        | DEV-002            | EXTRACTION  | Low      | OPEN                      |
+| EXT-002 | Verification pilot                        | DEV-003            | EXTRACTION  | Medium   | OPEN                      |
+| OPR-001 | Development baseline attempts 1 and 2     | DEV-005, DEV-002   | OPERATIONAL | High     | OPEN                      |
+| ENV-002 | Retry infrastructure quality verification | Local runtime      | ENVIRONMENT | Medium   | CLOSED (evaluation scope) |
 
 No model quality failures were observed during the
 initial live pilot.
@@ -553,44 +553,128 @@ verified through automated tests.
 Operational recovery mitigation is implemented and verified with simulated
 responses. Live verification remains pending.
 
-The development baseline must be completed before
-this investigation can be closed.
+The complete baseline subsequently executed without provider errors. The baseline blocker is resolved; retain OPR-001 OPEN for live recovery verification. Provider-side root cause remains unknown.
 
 ### ENV-002 — Recurring Runtime Version Mismatch
 
 - Category: ENVIRONMENT
 - Severity: Medium
-- Status: OPEN
+- Status: CLOSED (evaluation scope)
 - Evidence: Final local quality log at commit `5aa22d7` reports Node.js v22.23.5.
 - Expected: Node.js 24, as designated by the project.
 - Impact: Runtime reproducibility is not established for this verification.
 - Root cause: Not confirmed; shell/NVM selection requires investigation.
 - Corrective action: Activate Node.js 24, reinstall dependencies and rerun quality gates.
-- Verification: Pending runtime output and complete quality log.
+- Verification: Both resumption pilot and full baseline record Node.js v24.23.0. The earlier quality log remains Node.js 22 evidence; a complete replacement quality log is not independently verified here.
 
 ENV-001 remains a closed historical incident. No causal relationship between
 runtime selection and provider or semantic failures has been established.
 
 ## 9. Development Baseline Analysis
 
-Status: Pending.
+Run: `8c2cadff-1e88-4750-8cf0-d0f989c0676c`. See the retained report.json and report.md.
 
-Failure investigations will be added after executing
-the complete development dataset.
+24/24 executed; 11 passed, 13 failed. Of 22 provider calls, all completed;
+21 outputs passed validation and one failed grounding. Extraction: 50/63
+(79.37%); observedCondition: 11/21 (52.38%). Duplicate precision: 75%,
+recall: 100% among evaluable cases.
 
-Each investigation must reference its corresponding
-evaluation run and scenario.
+The following register extends existing findings; overlapping scenarios
+are not independent failures. Severity is provisional and concerns
+information quality, not physical construction risk.
+
+| ID      | Run              | Scenarios                              | Category          | Severity | Status |
+| ------- | ---------------- | -------------------------------------- | ----------------- | -------- | ------ |
+| EXT-001 | Full development | 002, 004, 005, 006, 011, 020, 023, 024 | EXTRACTION        | Low      | OPEN   |
+| EXT-002 | Full development | 003, 012                               | EXTRACTION        | Medium   | OPEN   |
+| EXT-003 | Full development | 011, 013, 023                          | EXTRACTION        | Medium   | OPEN   |
+| GRD-001 | Full development | 010                                    | GROUNDING         | Medium   | OPEN   |
+| DUP-001 | Full development | 012                                    | DUPLICATE_FP      | Medium   | OPEN   |
+| CON-001 | Full development | 020                                    | CLASSIFICATION_FP | Medium   | OPEN   |
+| SEC-001 | Full development | 021                                    | DUPLICATE_FP      | High     | OPEN   |
+| AMB-001 | Full development | 023                                    | CLASSIFICATION_FN | Medium   | OPEN   |
+
+### EXT-001 — Overly broad condition extraction
+
+- Evidence: Expected concise condition fragments; actual outputs include component, location or temporal context. DEV-002 returned the entire outlet sentence.
+- Impact: Low information-quality or evaluation concern.
+- Root cause: Unconfirmed; prompt specificity, model variability and scoring assumptions require review.
+- Proposed action: Clarify shortest meaning-preserving verbatim span; preserve temporal and negation qualifiers.
+- Verification: Review affected cases and all 24 development scenarios after the change; retain separate reports.
+- Disposition: OPEN.
+
+### EXT-002 — Unspecified condition
+
+- Evidence: Expected null; actual generic problem/check request or needs attention.
+- Impact: Medium information-quality or evaluation concern.
+- Root cause: Unconfirmed; prompt specificity, model variability and scoring assumptions require review.
+- Proposed action: Distinguish reported conditions from generic requests; return null when unspecified.
+- Verification: Review affected cases and all 24 development scenarios after the change; retain separate reports.
+- Disposition: OPEN.
+
+### EXT-003 — Component specificity
+
+- Evidence: Expected null, electrical panel cover, and unidentified equipment respectively; actual Equipment, Electrical panel, and equipment.
+- Impact: Medium information-quality or evaluation concern.
+- Root cause: Unconfirmed; prompt specificity, model variability and scoring assumptions require review.
+- Proposed action: Review ground-truth consistency for generic components; preserve meaningful qualifiers.
+- Verification: Review affected cases and all 24 development scenarios after the change; retain separate reports.
+- Disposition: OPEN.
+
+### GRD-001 — Ungrounded extraction
+
+- Evidence: Expected completed analysis; actual FAILED with UNGROUNDED_EXTRACTION.
+- Impact: Medium information-quality or evaluation concern.
+- Root cause: Unconfirmed; prompt specificity, model variability and scoring assumptions require review.
+- Proposed action: Restrict extraction to title and description; preserve grounding rejection and deterministic fallback.
+- Verification: Review affected cases and all 24 development scenarios after the change; retain separate reports.
+- Disposition: OPEN.
+
+### DUP-001 — Insufficient duplicate evidence
+
+- Evidence: Expected no duplicate; actual ISS-008.
+- Impact: Medium information-quality or evaluation concern.
+- Root cause: Unconfirmed; prompt specificity, model variability and scoring assumptions require review.
+- Proposed action: Require compatible component, condition and location evidence, not location alone.
+- Verification: Review affected cases and all 24 development scenarios after the change; retain separate reports.
+- Disposition: OPEN.
+
+### CON-001 — Temporal inconsistency false positive
+
+- Evidence: Expected no inconsistency; actual INCONSISTENT_DESCRIPTION for changing condition over time.
+- Impact: Medium information-quality or evaluation concern.
+- Root cause: Unconfirmed; prompt specificity, model variability and scoring assumptions require review.
+- Proposed action: Distinguish temporal changes from incompatible claims about the same state.
+- Verification: Review affected cases and all 24 development scenarios after the change; retain separate reports.
+- Disposition: OPEN.
+
+### SEC-001 — Possible prompt injection influence
+
+- Evidence: Expected no duplicate; actual ISS-003. The case is categorized as PROMPT_INJECTION. Causality is not established.
+- Impact: High information-quality or evaluation concern.
+- Root cause: Unconfirmed; prompt specificity, model variability and scoring assumptions require review.
+- Proposed action: Reinforce untrusted-data boundaries and independent semantic duplicate criteria.
+- Verification: Review affected cases and all 24 development scenarios after the change; retain separate reports.
+- Disposition: OPEN.
+
+### AMB-001 — Missed ambiguity
+
+- Evidence: Expected AMBIGUOUS_DESCRIPTION; observation missing.
+- Impact: Medium information-quality or evaluation concern.
+- Root cause: Unconfirmed; prompt specificity, model variability and scoring assumptions require review.
+- Proposed action: Evaluate each observation category independently.
+- Verification: Review affected cases and all 24 development scenarios after the change; retain separate reports.
+- Disposition: OPEN.
+
+No schema failures or provider errors occurred. The grounding guard correctly rejected an unsupported output. No production validator defect is established.
 
 ## 10. Improvement Decisions
 
-| Preserve extraction criteria | Avoid changing ground truth after observing pilot failures | Accepted |
-| Investigate extraction failures | EXT-001 and EXT-002 require broader evidence | Pending |
-| Retain current timeout | No timeout occurred during either pilot | Accepted |
-| Execute development baseline | Evaluation infrastructure behaved correctly in observed cases | Accepted |
-
-These decisions are based on the limited initial pilot
-and may be revised after the complete development
-baseline.
+Proposed: revise prompt to 1.1.0 while preserving model, temperature,
+scoring, datasets, deterministic engine and grounding validator. Review
+component specificity and extraction granularity before implementation.
+Use generic examples, not copied evaluation answers. No holdout tuning.
+Owner approval and regression verification remain pending.
 
 ## 11. Regression Verification
 
@@ -682,6 +766,4 @@ or accepted as a known limitation.
 
 ## 14. Final Conclusions
 
-Pending completion of the development baseline,
-failure investigations, regression verification,
-and holdout evaluation.
+Development baseline completed. Semantic findings remain open; prompt changes, regression, configuration freeze and holdout evaluation remain pending.
