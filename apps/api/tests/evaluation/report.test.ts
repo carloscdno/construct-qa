@@ -92,6 +92,12 @@ describe("calculateHash", () => {
   it("should preserve array order", () => {
     expect(calculateHash([1, 2])).not.toBe(calculateHash([2, 1]));
   });
+
+  it("should reject non-serializable values", () => {
+    expect(() => calculateHash(undefined)).toThrow(
+      "Value cannot be serialized.",
+    );
+  });
 });
 
 describe("generateReport", () => {
@@ -241,7 +247,114 @@ describe("Report integration with Evaluation Runner", () => {
 
     return generateReport(run, createMetadata());
   }
+  it("should render false positive observations", async () => {
+    const report = await execute({
+      analyze: vi.fn().mockResolvedValue({
+        model: "test-model",
+        output: {
+          extractedDetails: {
+            affectedComponent: "bedroom door",
+            observedCondition: "scratches",
+            reportedLocation: "Unit 301",
+          },
+          observations: [
+            {
+              code: "AMBIGUOUS_DESCRIPTION",
+              message: "The description is ambiguous.",
+              recommendation: "Provide additional details.",
+              evidence: ["The bedroom door in Unit 301 has scratches."],
+              relatedIssueIds: [],
+            },
+          ],
+        },
+        usage: {
+          inputTokens: 100,
+          outputTokens: 50,
+        },
+      }),
+    });
 
+    expect(report.diagnostics.outputValidation.valid).toBe(1);
+    expect(report.run.metrics.passRate).toBe(0);
+
+    expect(report.run.metrics.classification.AMBIGUOUS_DESCRIPTION.fp).toBe(1);
+
+    const markdown = renderMarkdownReport(report);
+
+    expect(markdown).toContain("- False positive: AMBIGUOUS_DESCRIPTION");
+
+    expect(markdown).not.toContain("- False negative: AMBIGUOUS_DESCRIPTION");
+  });
+  it("should render false negative observations", async () => {
+    const ambiguousDataset = EvaluationDatasetSchema.parse({
+      version: "1.0.0",
+      split: "DEVELOPMENT",
+      cases: [
+        {
+          id: "EV-002",
+          name: "Ambiguous door issue",
+          category: "EXTRACTION",
+          draft: {
+            projectId: "PRJ-001",
+            title: "Door issue",
+            description: "The door in Unit 301 is not working properly.",
+            discipline: "ARCHITECTURAL",
+            locationId: "LOC-001",
+          },
+          expected: {
+            aiStatus: "COMPLETED",
+            extractedDetails: {
+              affectedComponent: ["door"],
+              observedCondition: ["not working properly"],
+              reportedLocation: ["Unit 301"],
+            },
+            observationCodes: ["AMBIGUOUS_DESCRIPTION"],
+            duplicateIssueIds: [],
+          },
+          rationale: "The reported condition is unspecified.",
+        },
+      ],
+    });
+
+    const run = await runEvaluation(ambiguousDataset, loadDataset(), {
+      provider: {
+        analyze: vi.fn().mockResolvedValue({
+          model: "test-model",
+          output: {
+            extractedDetails: {
+              affectedComponent: "door",
+              observedCondition: "not working properly",
+              reportedLocation: "Unit 301",
+            },
+            observations: [],
+          },
+          usage: {
+            inputTokens: 100,
+            outputTokens: 50,
+          },
+        }),
+      },
+      configuredModel: "test-model",
+      limits: {
+        maxCases: 1,
+        maxProviderCalls: 1,
+        maxTotalTokens: 10000,
+      },
+    });
+
+    const report = generateReport(run, createMetadata());
+
+    expect(report.diagnostics.outputValidation.valid).toBe(1);
+    expect(report.run.metrics.passRate).toBe(0);
+
+    expect(report.run.metrics.classification.AMBIGUOUS_DESCRIPTION.fn).toBe(1);
+
+    const markdown = renderMarkdownReport(report);
+
+    expect(markdown).toContain("- False negative: AMBIGUOUS_DESCRIPTION");
+
+    expect(markdown).not.toContain("- False positive: AMBIGUOUS_DESCRIPTION");
+  });
   it("should report a successful evaluation", async () => {
     const report = await execute({
       analyze: vi.fn().mockResolvedValue({
@@ -286,6 +399,11 @@ describe("Report integration with Evaluation Runner", () => {
     expect(report.diagnostics.outputValidation.notExecuted).toBe(1);
 
     expect(report.diagnostics.tokenUsage.unmeasuredCalls).toBe(1);
+    const markdown = renderMarkdownReport(report);
+
+    expect(markdown).toContain("### Provider Errors");
+    expect(markdown).toContain("| Code | Count |");
+    expect(markdown).toContain("| TIMEOUT | 1 |");
   });
 
   it("should report schema rejection", async () => {
@@ -307,6 +425,10 @@ describe("Report integration with Evaluation Runner", () => {
     expect(report.diagnostics.outputValidation.violationsByCode).toEqual({
       INVALID_RESPONSE_SCHEMA: 1,
     });
+    const markdown = renderMarkdownReport(report);
+
+    expect(markdown).toContain("### Validation Violations");
+    expect(markdown).toContain("| INVALID_RESPONSE_SCHEMA | 1 |");
   });
 
   it("should report grounding rejection", async () => {
@@ -334,6 +456,10 @@ describe("Report integration with Evaluation Runner", () => {
       "UNGROUNDED_EXTRACTION",
       1,
     );
+    const markdown = renderMarkdownReport(report);
+
+    expect(markdown).toContain("### Validation Violations");
+    expect(markdown).toContain("| UNGROUNDED_EXTRACTION | 1 |");
   });
 
   it("should distinguish semantic failure from output rejection", async () => {
