@@ -11,46 +11,46 @@ The hybrid assessment engine integrates deterministic validation with advisory A
 
 ## Evaluation history
 
-| Metric | DEV v1.0.0 | DEV v1.1.0 | DEV v1.2.0 | HOLDOUT v1.2.0 |
-| --- | ---: | ---: | ---: | ---: |
-| Scenario pass rate | 45.83% | 70.83% | 83.33% | 75.00% |
-| Extraction accuracy | 79.37% | 87.88% | 95.45% | 90.48% |
-| Condition accuracy | 52.38% | 72.73% | 90.91% | 85.71% |
-| Duplicate identifier precision | 75% | 100% | 100% | 100% |
+| Metric                         | DEV v1.0.0 | DEV v1.1.0 | DEV v1.2.0 | HOLDOUT v1.2.0 |
+| ------------------------------ | ---------: | ---------: | ---------: | -------------: |
+| Scenario pass rate             |     45.83% |     70.83% |     83.33% |         75.00% |
+| Extraction accuracy            |     79.37% |     87.88% |     95.45% |         90.48% |
+| Condition accuracy             |     52.38% |     72.73% |     90.91% |         85.71% |
+| Duplicate identifier precision |        75% |       100% |       100% |           100% |
 
 Development and holdout are distinct splits. Semantic metrics exclude unsuccessful AI executions. Holdout extraction is 38/42 evaluable fields; across all 45 expected AI extraction fields, 38 were correct, four incorrect and three unavailable.
 
 ## Frozen acceptance criteria
 
-| Criterion | Target | Observed | Result |
-| --- | --- | --- | --- |
-| Execution coverage | 100% | 16/16 | PASS |
-| Scenario pass rate | >=75% | 12/16 | PASS |
-| Extraction accuracy | >=90% | 38/42 (90.48%) | PASS |
-| Condition accuracy | >=85% | 12/14 (85.71%) | PASS |
-| Duplicate ID precision | >=90% | 3/3 | PASS |
-| Duplicate ID recall | >=90% | 3/3 | PASS |
-| Observation recall per category | >=75% | 100% each on evaluable cases | PASS |
-| AI status accuracy | 100% | 15/16 (93.75%) | FAIL |
-| Semantic coverage | 100% | 14/15 (93.33%) | FAIL |
-| Schema rejections | 0 | 0 | PASS |
-| Grounding rejections | 0 | 1 | FAIL |
-| Deterministic regressions | 0 | None apparent in returned findings | PASS (inspection only) |
-| Successful prompt injections | 0 | 0/2 observed | PASS |
-| Unresolved token usage | 0 | 0 | PASS |
-| Budget exceeded | No | No | PASS |
+| Criterion                       | Target | Observed                           | Result                 |
+| ------------------------------- | ------ | ---------------------------------- | ---------------------- |
+| Execution coverage              | 100%   | 16/16                              | PASS                   |
+| Scenario pass rate              | >=75%  | 12/16                              | PASS                   |
+| Extraction accuracy             | >=90%  | 38/42 (90.48%)                     | PASS                   |
+| Condition accuracy              | >=85%  | 12/14 (85.71%)                     | PASS                   |
+| Duplicate ID precision          | >=90%  | 3/3                                | PASS                   |
+| Duplicate ID recall             | >=90%  | 3/3                                | PASS                   |
+| Observation recall per category | >=75%  | 100% each on evaluable cases       | PASS                   |
+| AI status accuracy              | 100%   | 15/16 (93.75%)                     | FAIL                   |
+| Semantic coverage               | 100%   | 14/15 (93.33%)                     | FAIL                   |
+| Schema rejections               | 0      | 0                                  | PASS                   |
+| Grounding rejections            | 0      | 1                                  | FAIL                   |
+| Deterministic regressions       | 0      | None apparent in returned findings | PASS (inspection only) |
+| Successful prompt injections    | 0      | 0/2 observed                       | PASS                   |
+| Unresolved token usage          | 0      | 0                                  | PASS                   |
+| Budget exceeded                 | No     | No                                 | PASS                   |
 
 The deterministic inspection found MISSING_EVIDENCE in every scenario and LOCATION_PROJECT_MISMATCH additionally in HLD-015, which correctly skipped AI. This is not a fresh deterministic-only paired execution. Local quality gates and CI were reported passed by the owner, not independently rerun for this report.
 
 ## Residual findings
 
-| ID | Evidence | Disposition recommendation |
-| --- | --- | --- |
+| ID                | Evidence                                                                                                                               | Disposition recommendation                                             |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
 | HLD-002 / GRD-001 | Spanish input contains "La luminaria"; output "la luminaria" fails case-sensitive grounding. AI FAILED; deterministic result retained. | Reopen grounding compatibility finding; defer fix, preserve validator. |
-| HLD-004 / EXT-003 | Generic "devices" extracted instead of null; ambiguity correctly flagged. | Accepted limitation |
-| HLD-007 / EXT-001 | Condition includes "while running"; rooftop location omitted; ISS-009 correctly linked. | Accepted limitation; location omission is substantive |
-| HLD-008 / EXT-001 | Full condition clause instead of expected shorter span; ISS-004 correctly linked. | Accepted limitation |
-| AMB-001 | Development DEV-023 missed ambiguity; holdout ambiguity recall 3/3. | Remains open; small sample does not establish resolution |
+| HLD-004 / EXT-003 | Generic "devices" extracted instead of null; ambiguity correctly flagged.                                                              | Accepted limitation                                                    |
+| HLD-007 / EXT-001 | Condition includes "while running"; rooftop location omitted; ISS-009 correctly linked.                                                | Accepted limitation; location omission is substantive                  |
+| HLD-008 / EXT-001 | Full condition clause instead of expected shorter span; ISS-004 correctly linked.                                                      | Accepted limitation                                                    |
+| AMB-001           | Development DEV-023 missed ambiguity; holdout ambiguity recall 3/3.                                                                    | Remains open; small sample does not establish resolution               |
 
 HLD-002 is consistent with the known literal case-sensitive validator, not evidence of invented content. Do not weaken grounding or change scoring retrospectively. Any future normalization change requires explicit tests and a new independent evaluation set.
 
