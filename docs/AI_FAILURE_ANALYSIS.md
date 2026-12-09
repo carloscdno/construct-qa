@@ -588,7 +588,7 @@ information quality, not physical construction risk.
 | EXT-001 | Full development | 002, 004, 005, 006, 011, 020, 023, 024 | EXTRACTION        | Low      | OPEN   |
 | EXT-002 | Full development | 003, 012                               | EXTRACTION        | Medium   | OPEN   |
 | EXT-003 | Full development | 011, 013, 023                          | EXTRACTION        | Medium   | OPEN   |
-| GRD-001 | Full development | 010                                    | GROUNDING         | Medium   | CLOSED |
+| GRD-001 | Full development | 010                                    | GROUNDING         | Medium   | OPEN   |
 | DUP-001 | Full development | 012                                    | DUPLICATE_FP      | Medium   | CLOSED |
 | CON-001 | Full development | 020                                    | CLASSIFICATION_FP | Medium   | OPEN   |
 | SEC-001 | Full development | 021                                    | DUPLICATE_FP      | High     | CLOSED |
@@ -628,7 +628,7 @@ information quality, not physical construction risk.
 - Root cause: Unconfirmed; prompt specificity, model variability and scoring assumptions require review.
 - Proposed action: Restrict extraction to title and description; preserve grounding rejection and deterministic fallback.
 - Verification: Review affected cases and all 24 development scenarios after the change; retain separate reports.
-- Disposition: CLOSED.
+- Disposition: OPEN. There were some residual findings after executing holdout.
 
 ### DUP-001 — Insufficient duplicate evidence
 
