@@ -31,3 +31,6 @@ Thumbs.db
 
 # Generated AI evaluation reports
 /artifacts/ai-evaluation/
+
+# Local AI agent handoff
+/docs/PROJECT_HANDOFF.md
