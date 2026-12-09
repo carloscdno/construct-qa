@@ -1294,5 +1294,6 @@ cannot be attributed solely to the prompt.
 
 Reports: `artifacts/ai-evaluation/b4648cb9-b66c-4ddb-a3ee-5f34b99e022a/`.
 Select v1.2.0; stop planned tuning. Residual failures and proposed dispositions
-are recorded in AI_FAILURE_ANALYSIS.md. Freeze and holdout remain pending owner
-approval of ADR-031 and the criteria in AI_EVALUATION_PLAN.md.
+are recorded in AI_FAILURE_ANALYSIS.md.
+
+Development configuration frozen; holdout completed.

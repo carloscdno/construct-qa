@@ -2415,6 +2415,39 @@ limitations.
 No further development prompt optimization is
 authorized before holdout evaluation.
 
+## ADR-032 — AI Integration Acceptance and M4 Closure
+
+- Date: 2026-12-08
+- Status: Accepted
+- Milestone: M4.8.7
+
+### Context
+
+The frozen v1.2.0 configuration achieved a 75% scenario pass rate, 90.48% extraction accuracy and 100% duplicate identifier precision and recall on the independent holdout dataset.
+
+Three acceptance criteria failed due to a single case-sensitive grounding rejection. Deterministic findings were preserved.
+
+### Decision
+
+Accept the AI integration with documented limitations for the experimental MVP and close M4.
+
+Proceed to M5 without further prompt optimization or holdout execution.
+
+### Rationale & Trade-offs
+
+The observed limitations do not justify delaying the web application milestone. Strict grounding and graceful degradation remain preferable to accepting unverified AI output.
+
+This decision does not establish production readiness or full compliance with the frozen acceptance criteria.
+
+### Verification
+
+- Holdout execution: 16/16 scenarios.
+- Scenario pass rate: 75%.
+- Strict holdout acceptance: FAIL.
+- Milestone decision: CONDITIONAL GO.
+- Final evidence: docs/QUALITY_REPORT_M4.md.
+- Production readiness: Not established.
+
 ---
 
 ## Pending Decisions

@@ -275,3 +275,5 @@ If any applicable gate fails, report NO-GO against these criteria; do not
 change thresholds retrospectively. Further tuning requires a new independent
 holdout for any subsequent independent validation claim. Acceptance concerns
 only the experimental MVP, not production readiness or construction safety.
+
+Holdout was completed with some documented limitations on QUALITY_REPORT_M4.md
