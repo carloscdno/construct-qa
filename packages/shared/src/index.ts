@@ -7,6 +7,7 @@ export * from "./schemas/issue.js";
 export * from "./schemas/finding.js";
 export * from "./schemas/validation.js";
 export * from "./schemas/dataset.js";
+export * from "./schemas/context.js";
 export * from "./schemas/api-error.js";
 export * from "./schemas/ai.js";
 export * from "./schemas/assessment-query.js";

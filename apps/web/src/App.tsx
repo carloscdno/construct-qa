@@ -1,51 +1,70 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { AlertCircle } from "lucide-react";
+import type { EvidenceType, ProjectContext } from "@constructqa/shared";
 import { getHealth } from "./api/health";
 import type { HealthResponse } from "./api/health";
+import { getProjectContext } from "./api/context";
 import { AppHeader } from "./components/layout/AppHeader";
 import type { ApiConnectionStatus } from "./components/layout/SystemStatus";
+import { IssueEditorForm } from "./features/issue-editor/IssueEditorForm";
+import { ProjectContextPanel } from "./features/issue-editor/ProjectContextPanel";
+import type { ContextLoadStatus } from "./features/issue-editor/ProjectContextPanel";
+import {
+  buildIssueDraft,
+  hasEditorValidationErrors,
+  validateEditorForm,
+} from "./features/issue-editor/draft-builder";
+import {
+  MAX_EVIDENCE_ITEMS,
+  createInitialEditorState,
+  getDisciplineLabel,
+} from "./features/issue-editor/types";
+import type {
+  EditorValidationErrors,
+  IssueEditorState,
+  PreparedDraftSnapshot,
+} from "./features/issue-editor/types";
 import "./App.css";
 
-interface WorkflowStage {
-  index: string;
-  name: string;
-  summary: string;
-  milestone: string;
-}
-
-const WORKFLOW_STAGES: readonly WorkflowStage[] = [
-  {
-    index: "01",
-    name: "Describe",
-    summary:
-      "Capture issue title, description, project context, discipline, location, and optional document reference or evidence metadata.",
-    milestone: "M5.3",
-  },
-  {
-    index: "02",
-    name: "Inspect",
-    summary:
-      "Run deterministic business-rule validation first, with optional opt-in AI analysis and explicit degradation handling.",
-    milestone: "M5.5",
-  },
-  {
-    index: "03",
-    name: "Review",
-    summary:
-      "Examine numbered findings with source, severity, grounded evidence excerpts, and recommendations before human revision.",
-    milestone: "M5.4",
-  },
-];
+const EMPTY_ERRORS: EditorValidationErrors = {
+  evidenceFileNames: {},
+  evidenceDescriptions: {},
+};
 
 function App() {
-  const [status, setStatus] = useState<ApiConnectionStatus>("checking");
+  const [apiStatus, setApiStatus] = useState<ApiConnectionStatus>("checking");
   const [health, setHealth] = useState<HealthResponse | null>(null);
-  const [attempt, setAttempt] = useState(0);
+  const [healthAttempt, setHealthAttempt] = useState(0);
+
+  const [contextStatus, setContextStatus] =
+    useState<ContextLoadStatus>("loading");
+  const [contextData, setContextData] = useState<ProjectContext | null>(null);
+  const [contextAttempt, setContextAttempt] = useState(0);
+
+  const [editorState, setEditorState] = useState<IssueEditorState>(
+    createInitialEditorState,
+  );
+  const [editorErrors, setEditorErrors] =
+    useState<EditorValidationErrors>(EMPTY_ERRORS);
+  const [preparedSnapshot, setPreparedSnapshot] =
+    useState<PreparedDraftSnapshot | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
+  const evidenceCounterRef = useRef(0);
+  const submitControllerRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      submitControllerRef.current?.abort();
+    };
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
 
     async function checkHealth() {
-      setStatus("checking");
+      setApiStatus("checking");
       setHealth(null);
 
       try {
@@ -53,11 +72,12 @@ function App() {
 
         if (!controller.signal.aborted) {
           setHealth(data);
-          setStatus("connected");
+          setApiStatus("connected");
+          setSubmitError(null);
         }
       } catch {
         if (!controller.signal.aborted) {
-          setStatus("unavailable");
+          setApiStatus("unavailable");
         }
       }
     }
@@ -65,10 +85,278 @@ function App() {
     void checkHealth();
 
     return () => controller.abort();
-  }, [attempt]);
+  }, [healthAttempt]);
 
-  function handleRefresh() {
-    setAttempt((previous) => previous + 1);
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadContext() {
+      setContextStatus("loading");
+
+      try {
+        const data = await getProjectContext(controller.signal);
+
+        if (!controller.signal.aborted) {
+          setContextData(data);
+          setContextStatus("ready");
+        }
+      } catch {
+        if (!controller.signal.aborted) {
+          setContextData(null);
+          setContextStatus("error");
+        }
+      }
+    }
+
+    void loadContext();
+
+    return () => controller.abort();
+  }, [contextAttempt]);
+
+  const projects = useMemo(() => contextData?.projects ?? [], [contextData]);
+
+  const selectedProject = useMemo(
+    () => projects.find((project) => project.id === editorState.projectId),
+    [projects, editorState.projectId],
+  );
+
+  const availableLocations = useMemo(() => {
+    if (!contextData || !editorState.projectId) {
+      return [];
+    }
+
+    return contextData.locations.filter(
+      (location) => location.projectId === editorState.projectId,
+    );
+  }, [contextData, editorState.projectId]);
+
+  const availableDocuments = useMemo(() => {
+    if (!contextData || !editorState.projectId) {
+      return [];
+    }
+
+    return contextData.documents.filter(
+      (document) => document.projectId === editorState.projectId,
+    );
+  }, [contextData, editorState.projectId]);
+
+  function handleHeaderRefresh() {
+    setSubmitError(null);
+    setHealthAttempt((previous) => previous + 1);
+    setContextAttempt((previous) => previous + 1);
+  }
+
+  function handleRetryContext() {
+    setSubmitError(null);
+    setContextAttempt((previous) => previous + 1);
+    setHealthAttempt((previous) => previous + 1);
+  }
+
+  function handleProjectChange(nextProjectId: string) {
+    setEditorState((previous) => {
+      const nextLocationValid =
+        Boolean(nextProjectId) &&
+        Boolean(previous.locationId) &&
+        Boolean(
+          contextData?.locations.some(
+            (location) =>
+              location.id === previous.locationId &&
+              location.projectId === nextProjectId,
+          ),
+        );
+
+      return {
+        ...previous,
+        projectId: nextProjectId,
+        locationId: nextLocationValid ? previous.locationId : "",
+      };
+    });
+
+    if (nextProjectId) {
+      setEditorErrors((previous) =>
+        previous.emptyDraft ? { ...previous, emptyDraft: undefined } : previous,
+      );
+    }
+  }
+
+  function handleFieldChange<
+    K extends keyof Omit<
+      IssueEditorState,
+      "projectId" | "evidence" | "enableAI"
+    >,
+  >(field: K, value: IssueEditorState[K]) {
+    setEditorState((previous) => ({
+      ...previous,
+      [field]: value,
+    }));
+
+    setEditorErrors((previous) => {
+      if (field in previous || previous.emptyDraft) {
+        return {
+          ...previous,
+          emptyDraft: undefined,
+          [field]: undefined,
+        };
+      }
+
+      return previous;
+    });
+  }
+
+  function handleToggleAI(enabled: boolean) {
+    setEditorState((previous) => ({
+      ...previous,
+      enableAI: enabled,
+    }));
+  }
+
+  function handleAddEvidence() {
+    setEditorState((previous) => {
+      if (previous.evidence.length >= MAX_EVIDENCE_ITEMS) {
+        return previous;
+      }
+
+      evidenceCounterRef.current += 1;
+
+      return {
+        ...previous,
+        evidence: [
+          ...previous.evidence,
+          {
+            id: `ev-${evidenceCounterRef.current}`,
+            type: "PHOTO",
+            fileName: "",
+            description: "",
+          },
+        ],
+      };
+    });
+
+    setEditorErrors((previous) =>
+      previous.emptyDraft ? { ...previous, emptyDraft: undefined } : previous,
+    );
+  }
+
+  function handleRemoveEvidence(id: string) {
+    setEditorState((previous) => ({
+      ...previous,
+      evidence: previous.evidence.filter((item) => item.id !== id),
+    }));
+
+    setEditorErrors((previous) => {
+      const nextFileNames = { ...previous.evidenceFileNames };
+      const nextDescriptions = { ...previous.evidenceDescriptions };
+      delete nextFileNames[id];
+      delete nextDescriptions[id];
+
+      return {
+        ...previous,
+        evidenceLimit: undefined,
+        evidenceFileNames: nextFileNames,
+        evidenceDescriptions: nextDescriptions,
+      };
+    });
+  }
+
+  function handleChangeEvidence(
+    id: string,
+    field: "type" | "fileName" | "description",
+    value: string,
+  ) {
+    setEditorState((previous) => ({
+      ...previous,
+      evidence: previous.evidence.map((item) => {
+        if (item.id !== id) {
+          return item;
+        }
+
+        if (field === "type") {
+          return { ...item, type: value as EvidenceType };
+        }
+
+        return { ...item, [field]: value };
+      }),
+    }));
+
+    if (field === "fileName" || field === "description") {
+      setEditorErrors((previous) => {
+        if (field === "fileName" && previous.evidenceFileNames[id]) {
+          const nextFileNames = { ...previous.evidenceFileNames };
+          delete nextFileNames[id];
+          return { ...previous, evidenceFileNames: nextFileNames };
+        }
+
+        if (field === "description" && previous.evidenceDescriptions[id]) {
+          const nextDescriptions = { ...previous.evidenceDescriptions };
+          delete nextDescriptions[id];
+          return { ...previous, evidenceDescriptions: nextDescriptions };
+        }
+
+        return previous;
+      });
+    }
+  }
+
+  async function handleSubmitDraft() {
+    const validationErrors = validateEditorForm(editorState);
+    setEditorErrors(validationErrors);
+
+    if (hasEditorValidationErrors(validationErrors)) {
+      setPreparedSnapshot(null);
+      return;
+    }
+
+    submitControllerRef.current?.abort();
+    const controller = new AbortController();
+    submitControllerRef.current = controller;
+
+    setIsSubmitting(true);
+    setSubmitError(null);
+
+    try {
+      const data = await getHealth(controller.signal);
+
+      if (controller.signal.aborted) {
+        return;
+      }
+
+      setHealth(data);
+      setApiStatus("connected");
+
+      const draft = buildIssueDraft(editorState);
+
+      setPreparedSnapshot({
+        draft,
+        enableAI: editorState.enableAI,
+        preparedAt: new Date().toISOString(),
+      });
+    } catch {
+      if (controller.signal.aborted) {
+        return;
+      }
+
+      setHealth(null);
+      setApiStatus("unavailable");
+      setContextData(null);
+      setContextStatus("error");
+      setPreparedSnapshot(null);
+      setSubmitError(
+        "Unable to reach the backend API. Your draft has been preserved locally — reconnect and retry.",
+      );
+    } finally {
+      if (!controller.signal.aborted) {
+        setIsSubmitting(false);
+      }
+    }
+  }
+
+  function handleResetDraft() {
+    submitControllerRef.current?.abort();
+    setIsSubmitting(false);
+    setSubmitError(null);
+    setEditorState(createInitialEditorState());
+    setEditorErrors(EMPTY_ERRORS);
+    setPreparedSnapshot(null);
   }
 
   return (
@@ -78,9 +366,9 @@ function App() {
       </a>
 
       <AppHeader
-        status={status}
+        status={apiStatus}
         serviceName={health?.service}
-        onRefresh={handleRefresh}
+        onRefresh={handleHeaderRefresh}
       />
 
       <main id="main-content" className="workspace">
@@ -98,53 +386,149 @@ function App() {
           </p>
         </section>
 
-        <section
-          className="inspection-sheet"
-          aria-labelledby="inspection-sheet-heading"
-        >
-          <div className="sheet-header">
-            <span className="mono-label">INSPECTION SHEET</span>
-            <span className="mono-label sheet-meta">
-              FOUNDATION SHELL / M5.2
-            </span>
-          </div>
-
-          <div className="sheet-body">
-            <div className="sheet-intro">
-              <h2 id="inspection-sheet-heading">Inspection workflow</h2>
-              <p className="sheet-description">
-                This workspace shell establishes the Technical Editorial layout
-                for the digital inspection desk. Interactive issue entry, live
-                assessment execution, and annotated findings will be introduced
-                in upcoming milestones.
-              </p>
+        <div className="desk-layout">
+          <section
+            className="inspection-sheet"
+            aria-labelledby="editor-sheet-heading"
+          >
+            <div className="sheet-header">
+              <span className="mono-label" id="editor-sheet-heading">
+                01 DESCRIBE / ISSUE DRAFT
+              </span>
+              <span className="mono-label sheet-meta">
+                INCOMPLETE DRAFTS PERMITTED
+              </span>
             </div>
 
-            <ol className="workflow-outline">
-              {WORKFLOW_STAGES.map((stage) => (
-                <li key={stage.index} className="workflow-stage">
-                  <div className="workflow-stage-meta">
-                    <span className="workflow-stage-index" aria-hidden="true">
-                      {stage.index}
-                    </span>
-                    <span className="mono-label workflow-stage-milestone">
-                      {stage.milestone}
-                    </span>
-                  </div>
-                  <h3>{stage.name}</h3>
-                  <p>{stage.summary}</p>
-                </li>
-              ))}
-            </ol>
-          </div>
+            <div className="sheet-body">
+              <IssueEditorForm
+                state={editorState}
+                errors={editorErrors}
+                apiStatus={apiStatus}
+                isSubmitting={isSubmitting}
+                contextStatus={contextStatus}
+                projects={projects}
+                availableLocations={availableLocations}
+                availableDocuments={availableDocuments}
+                onProjectChange={handleProjectChange}
+                onFieldChange={handleFieldChange}
+                onToggleAI={handleToggleAI}
+                onAddEvidence={handleAddEvidence}
+                onRemoveEvidence={handleRemoveEvidence}
+                onChangeEvidence={handleChangeEvidence}
+                onSubmit={() => {
+                  void handleSubmitDraft();
+                }}
+                onReset={handleResetDraft}
+              />
+            </div>
+          </section>
 
-          <div className="sheet-footer">
-            <p className="sheet-note">
-              No synthetic issue drafts or fabricated assessment results are
-              rendered in this foundation view.
-            </p>
-          </div>
-        </section>
+          <aside className="desk-sidebar" aria-label="Context and review">
+            <ProjectContextPanel
+              status={contextStatus}
+              selectedProject={selectedProject}
+              projectLocations={availableLocations}
+              projectDocuments={availableDocuments}
+              onRetry={handleRetryContext}
+            />
+
+            <section
+              className="side-panel"
+              aria-labelledby="review-panel-heading"
+            >
+              <div className="panel-header">
+                <span className="mono-label" id="review-panel-heading">
+                  02 INSPECT &amp; 03 REVIEW
+                </span>
+                <span className="mono-label panel-meta">M5.4–M5.5</span>
+              </div>
+
+              <div className="panel-body">
+                {submitError ? (
+                  <div className="panel-error" role="alert">
+                    <div className="panel-error-message">
+                      <AlertCircle
+                        className="status-icon"
+                        size={15}
+                        strokeWidth={2}
+                        aria-hidden="true"
+                      />
+                      <span>{submitError}</span>
+                    </div>
+                  </div>
+                ) : !preparedSnapshot ? (
+                  <p className="panel-empty">
+                    Complete any subset of fields and select{" "}
+                    <strong>Inspect issue</strong> to prepare a schema-valid
+                    issue draft snapshot. Live assessment execution and
+                    annotated findings will be connected in M5.4–M5.5.
+                  </p>
+                ) : (
+                  <div
+                    className="snapshot-preview"
+                    role="status"
+                    aria-live="polite"
+                  >
+                    <p className="snapshot-notice">
+                      Draft validated against <code>IssueDraftSchema</code>.
+                      Live assessment execution and findings report will be
+                      connected in M5.4–M5.5; no findings have been generated
+                      yet.
+                    </p>
+
+                    <dl className="snapshot-list">
+                      <div className="snapshot-row">
+                        <dt className="mono-label">PROJECT</dt>
+                        <dd>{preparedSnapshot.draft.projectId ?? "Not set"}</dd>
+                      </div>
+                      <div className="snapshot-row">
+                        <dt className="mono-label">LOCATION</dt>
+                        <dd>
+                          {preparedSnapshot.draft.locationId ?? "Not set"}
+                        </dd>
+                      </div>
+                      <div className="snapshot-row">
+                        <dt className="mono-label">DISCIPLINE</dt>
+                        <dd>
+                          {preparedSnapshot.draft.discipline
+                            ? getDisciplineLabel(
+                                preparedSnapshot.draft.discipline,
+                              )
+                            : "Not set"}
+                        </dd>
+                      </div>
+                      <div className="snapshot-row">
+                        <dt className="mono-label">TITLE</dt>
+                        <dd>{preparedSnapshot.draft.title ?? "Not set"}</dd>
+                      </div>
+                      <div className="snapshot-row">
+                        <dt className="mono-label">DOCUMENT REF</dt>
+                        <dd>
+                          {preparedSnapshot.draft.documentReference
+                            ? `${preparedSnapshot.draft.documentReference.documentNumber ?? "(missing number)"} / Rev ${preparedSnapshot.draft.documentReference.revision ?? "(missing revision)"}`
+                            : "Omitted"}
+                        </dd>
+                      </div>
+                      <div className="snapshot-row">
+                        <dt className="mono-label">EVIDENCE ITEMS</dt>
+                        <dd>{preparedSnapshot.draft.evidence.length}</dd>
+                      </div>
+                      <div className="snapshot-row">
+                        <dt className="mono-label">AI ANALYSIS</dt>
+                        <dd>
+                          {preparedSnapshot.enableAI
+                            ? "Requested (opt-in)"
+                            : "Off (deterministic only)"}
+                        </dd>
+                      </div>
+                    </dl>
+                  </div>
+                )}
+              </div>
+            </section>
+          </aside>
+        </div>
       </main>
 
       <footer className="app-footer">

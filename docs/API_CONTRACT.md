@@ -41,6 +41,50 @@ Example:
 The health endpoint does not verify Gemini
 availability, credentials or remaining API quota.
 
+## Project Context Endpoint
+
+### GET /api/context
+
+Returns HTTP 200 with the read-only synthetic project
+reference catalog used to populate Issue Inspector
+controls (`projects`, `locations`, and `documents`).
+
+Historical issues are intentionally excluded from this
+endpoint and remain server-side validation context.
+
+Example:
+
+```json
+{
+  "projects": [
+    {
+      "id": "PRJ-001",
+      "name": "Riverside Residential Complex",
+      "description": "Residential development consisting of two multi-story buildings."
+    }
+  ],
+  "locations": [
+    {
+      "id": "LOC-001",
+      "projectId": "PRJ-001",
+      "building": "Building A",
+      "level": "Level 03",
+      "zone": "Unit 301"
+    }
+  ],
+  "documents": [
+    {
+      "id": "DOC-001",
+      "projectId": "PRJ-001",
+      "documentNumber": "PL-103",
+      "title": "Level 03 Plumbing Layout",
+      "discipline": "PLUMBING",
+      "currentRevision": "C"
+    }
+  ]
+}
+```
+
 ## Assessment Endpoint
 
 ### POST /api/assessments

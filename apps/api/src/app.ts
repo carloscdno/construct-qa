@@ -4,6 +4,7 @@ import type { AIProvider } from "./ai/types.js";
 import { loadDataset } from "./data/dataset.js";
 import { registerErrorHandlers } from "./errors/handler.js";
 import { registerAssessmentRoutes } from "./routes/assessment.js";
+import { registerContextRoutes } from "./routes/context.js";
 import { assessIssue } from "./validation/engine.js";
 import { assessIssueHybrid } from "./validation/hybrid-engine.js";
 
@@ -34,6 +35,10 @@ export function buildApp(options: AppOptions = {}) {
     status: "ok",
     service: "constructqa-api",
   }));
+
+  registerContextRoutes(app, {
+    dataset,
+  });
 
   registerAssessmentRoutes(app, {
     dataset,
