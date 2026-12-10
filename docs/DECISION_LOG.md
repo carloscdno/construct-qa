@@ -2586,6 +2586,38 @@ Trade-offs: previous inspection reports are intentionally not persisted across f
 
 ---
 
+## ADR-037 — Responsive Hardening and M5 Closure
+
+- Date: 2026-12-10
+- Status: Accepted
+- Milestone: M5.6
+
+### Context
+
+With the Technical Editorial design system, project context integration, Issue Inspector editor, Inspection Report, and application states implemented across M5.2–M5.5, final verification identified narrow-viewport wrapping risks on long technical identifiers, mobile input zoom behavior, high-contrast focus safeguards, and outdated frontend workspace documentation.
+
+### Decision
+
+- Harden responsive layouts for `320px`, `768px`, and `1440px` viewports by adding defensive text wrapping on long identifiers and report content, raising mobile form control font sizes to `16px` to prevent browser auto-zoom, expanding mobile button touch targets, and stacking action bars cleanly on narrow screens.
+- Add forced-colors media query safeguards to preserve visible focus rings and control boundaries in high-contrast modes.
+- Update the frontend workspace documentation to match the completed M5 structure and separate-terminal development workflow.
+- Close Milestone M5 and proceed to M6 (Quality & Evaluation), where automated frontend component testing, Playwright end-to-end testing, accessibility audits, and tracked exploratory defects (including the text-versus-structured-metadata semantic gaps) will be addressed.
+
+### Rationale & Trade-offs
+
+Completing responsive and accessibility hardening before closing M5 ensures a solid baseline for M6 automated and exploratory QA without expanding frontend architecture or introducing new dependencies.
+
+Trade-offs: formal WCAG certification is not claimed; cross-browser, axe-core, and automated UI regression coverage remain pending until M6; previously identified text-versus-location and text-versus-discipline/document AI context gaps remain open as tracked exploratory findings for M6 rather than reopening frozen M4 artifacts.
+
+### Verification
+
+- Local quality gates, strict workspace builds, shared contract tests, and backend regression tests: Passed.
+- Production bundle audit (bundled local fonts, custom favicon, no external font requests or Vite template assets): Passed.
+- Owner manual browser verification (responsive layouts at `320px`/`768px`/`1440px` and `200%` zoom, keyboard navigation, local font loading, and clean console): Passed.
+- CI execution: Passed.
+
+---
+
 ## Pending Decisions
 
 - Deployment platform.
