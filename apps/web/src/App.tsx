@@ -1,9 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle } from "lucide-react";
-import type { EvidenceType, ProjectContext } from "@constructqa/shared";
+import type {
+  EvidenceType,
+  IssueDraft,
+  ProjectContext,
+  ValidationResult,
+} from "@constructqa/shared";
 import { getHealth } from "./api/health";
 import type { HealthResponse } from "./api/health";
 import { getProjectContext } from "./api/context";
+import { AssessmentApiError, assessIssueDraft } from "./api/assessments";
 import { AppHeader } from "./components/layout/AppHeader";
 import type { ApiConnectionStatus } from "./components/layout/SystemStatus";
 import { IssueEditorForm } from "./features/issue-editor/IssueEditorForm";
@@ -12,24 +18,31 @@ import type { ContextLoadStatus } from "./features/issue-editor/ProjectContextPa
 import {
   buildIssueDraft,
   hasEditorValidationErrors,
+  hasEvidenceComposerErrors,
   validateEditorForm,
+  validateEvidenceComposer,
 } from "./features/issue-editor/draft-builder";
 import {
   MAX_EVIDENCE_ITEMS,
   createInitialEditorState,
-  getDisciplineLabel,
+  createInitialEvidenceComposer,
 } from "./features/issue-editor/types";
 import type {
   EditorValidationErrors,
+  EvidenceComposerErrors,
+  EvidenceComposerState,
   IssueEditorState,
-  PreparedDraftSnapshot,
 } from "./features/issue-editor/types";
+import { InspectionReport } from "./features/inspection-report/InspectionReport";
 import "./App.css";
 
-const EMPTY_ERRORS: EditorValidationErrors = {
-  evidenceFileNames: {},
-  evidenceDescriptions: {},
-};
+interface AssessmentRecord {
+  draft: IssueDraft;
+  result: ValidationResult;
+}
+
+const EMPTY_ERRORS: EditorValidationErrors = {};
+const EMPTY_COMPOSER_ERRORS: EvidenceComposerErrors = {};
 
 function App() {
   const [apiStatus, setApiStatus] = useState<ApiConnectionStatus>("checking");
@@ -46,8 +59,13 @@ function App() {
   );
   const [editorErrors, setEditorErrors] =
     useState<EditorValidationErrors>(EMPTY_ERRORS);
-  const [preparedSnapshot, setPreparedSnapshot] =
-    useState<PreparedDraftSnapshot | null>(null);
+  const [evidenceComposer, setEvidenceComposer] =
+    useState<EvidenceComposerState>(createInitialEvidenceComposer);
+  const [evidenceComposerErrors, setEvidenceComposerErrors] =
+    useState<EvidenceComposerErrors>(EMPTY_COMPOSER_ERRORS);
+  const [evidenceFeedback, setEvidenceFeedback] = useState<string | null>(null);
+  const [assessmentRecord, setAssessmentRecord] =
+    useState<AssessmentRecord | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -114,6 +132,10 @@ function App() {
   }, [contextAttempt]);
 
   const projects = useMemo(() => contextData?.projects ?? [], [contextData]);
+  const allLocations = useMemo(
+    () => contextData?.locations ?? [],
+    [contextData],
+  );
 
   const selectedProject = useMemo(
     () => projects.find((project) => project.id === editorState.projectId),
@@ -210,30 +232,79 @@ function App() {
     }));
   }
 
-  function handleAddEvidence() {
-    setEditorState((previous) => {
-      if (previous.evidence.length >= MAX_EVIDENCE_ITEMS) {
-        return previous;
+  function handleEvidenceComposerChange(
+    field: "type" | "fileName" | "description",
+    value: string,
+  ) {
+    setEvidenceComposer((previous) => {
+      if (field === "type") {
+        return { ...previous, type: value as EvidenceType };
       }
 
-      evidenceCounterRef.current += 1;
-
-      return {
-        ...previous,
-        evidence: [
-          ...previous.evidence,
-          {
-            id: `ev-${evidenceCounterRef.current}`,
-            type: "PHOTO",
-            fileName: "",
-            description: "",
-          },
-        ],
-      };
+      return { ...previous, [field]: value };
     });
 
+    setEvidenceFeedback(null);
+
+    if (field === "fileName" || field === "description") {
+      setEvidenceComposerErrors((previous) => ({
+        ...previous,
+        [field]: undefined,
+      }));
+    }
+
     setEditorErrors((previous) =>
-      previous.emptyDraft ? { ...previous, emptyDraft: undefined } : previous,
+      previous.unconfirmedEvidence
+        ? { ...previous, unconfirmedEvidence: undefined }
+        : previous,
+    );
+  }
+
+  function handleConfirmAddEvidence() {
+    const errors = validateEvidenceComposer(
+      evidenceComposer,
+      editorState.evidence.length,
+    );
+    setEvidenceComposerErrors(errors);
+
+    if (hasEvidenceComposerErrors(errors)) {
+      setEvidenceFeedback(null);
+      return;
+    }
+
+    evidenceCounterRef.current += 1;
+
+    const trimmedFileName = evidenceComposer.fileName.trim();
+    const trimmedDescription = evidenceComposer.description.trim();
+    const nextCount = editorState.evidence.length + 1;
+
+    setEditorState((previous) => ({
+      ...previous,
+      evidence: [
+        ...previous.evidence,
+        {
+          id: `ev-${evidenceCounterRef.current}`,
+          type: evidenceComposer.type,
+          fileName: trimmedFileName,
+          description: trimmedDescription,
+        },
+      ],
+    }));
+
+    setEvidenceComposer(createInitialEvidenceComposer());
+    setEvidenceComposerErrors(EMPTY_COMPOSER_ERRORS);
+    setEvidenceFeedback(
+      `Evidence metadata added: "${trimmedFileName}" (${nextCount} of ${MAX_EVIDENCE_ITEMS}).`,
+    );
+
+    setEditorErrors((previous) =>
+      previous.emptyDraft || previous.unconfirmedEvidence
+        ? {
+            ...previous,
+            emptyDraft: undefined,
+            unconfirmedEvidence: undefined,
+          }
+        : previous,
     );
   }
 
@@ -243,68 +314,27 @@ function App() {
       evidence: previous.evidence.filter((item) => item.id !== id),
     }));
 
-    setEditorErrors((previous) => {
-      const nextFileNames = { ...previous.evidenceFileNames };
-      const nextDescriptions = { ...previous.evidenceDescriptions };
-      delete nextFileNames[id];
-      delete nextDescriptions[id];
-
-      return {
-        ...previous,
-        evidenceLimit: undefined,
-        evidenceFileNames: nextFileNames,
-        evidenceDescriptions: nextDescriptions,
-      };
-    });
-  }
-
-  function handleChangeEvidence(
-    id: string,
-    field: "type" | "fileName" | "description",
-    value: string,
-  ) {
-    setEditorState((previous) => ({
+    setEvidenceFeedback(null);
+    setEvidenceComposerErrors((previous) => ({
       ...previous,
-      evidence: previous.evidence.map((item) => {
-        if (item.id !== id) {
-          return item;
-        }
-
-        if (field === "type") {
-          return { ...item, type: value as EvidenceType };
-        }
-
-        return { ...item, [field]: value };
-      }),
+      limit: undefined,
     }));
-
-    if (field === "fileName" || field === "description") {
-      setEditorErrors((previous) => {
-        if (field === "fileName" && previous.evidenceFileNames[id]) {
-          const nextFileNames = { ...previous.evidenceFileNames };
-          delete nextFileNames[id];
-          return { ...previous, evidenceFileNames: nextFileNames };
-        }
-
-        if (field === "description" && previous.evidenceDescriptions[id]) {
-          const nextDescriptions = { ...previous.evidenceDescriptions };
-          delete nextDescriptions[id];
-          return { ...previous, evidenceDescriptions: nextDescriptions };
-        }
-
-        return previous;
-      });
-    }
+    setEditorErrors((previous) => ({
+      ...previous,
+      evidenceLimit: undefined,
+    }));
   }
 
   async function handleSubmitDraft() {
-    const validationErrors = validateEditorForm(editorState);
+    const validationErrors = validateEditorForm(editorState, evidenceComposer);
     setEditorErrors(validationErrors);
 
     if (hasEditorValidationErrors(validationErrors)) {
-      setPreparedSnapshot(null);
+      setAssessmentRecord(null);
       return;
     }
+
+    const draft = buildIssueDraft(editorState);
 
     submitControllerRef.current?.abort();
     const controller = new AbortController();
@@ -314,35 +344,34 @@ function App() {
     setSubmitError(null);
 
     try {
-      const data = await getHealth(controller.signal);
-
-      if (controller.signal.aborted) {
-        return;
-      }
-
-      setHealth(data);
-      setApiStatus("connected");
-
-      const draft = buildIssueDraft(editorState);
-
-      setPreparedSnapshot({
-        draft,
+      const result = await assessIssueDraft(draft, {
         enableAI: editorState.enableAI,
-        preparedAt: new Date().toISOString(),
+        signal: controller.signal,
       });
-    } catch {
+
       if (controller.signal.aborted) {
         return;
       }
 
-      setHealth(null);
-      setApiStatus("unavailable");
-      setContextData(null);
-      setContextStatus("error");
-      setPreparedSnapshot(null);
-      setSubmitError(
-        "Unable to reach the backend API. Your draft has been preserved locally — reconnect and retry.",
-      );
+      setAssessmentRecord({ draft, result });
+    } catch (error) {
+      if (controller.signal.aborted) {
+        return;
+      }
+
+      setAssessmentRecord(null);
+
+      if (error instanceof AssessmentApiError) {
+        setSubmitError(error.message);
+      } else {
+        setHealth(null);
+        setApiStatus("unavailable");
+        setContextData(null);
+        setContextStatus("error");
+        setSubmitError(
+          "Unable to reach the backend API. Your draft has been preserved locally — reconnect and retry.",
+        );
+      }
     } finally {
       if (!controller.signal.aborted) {
         setIsSubmitting(false);
@@ -356,7 +385,10 @@ function App() {
     setSubmitError(null);
     setEditorState(createInitialEditorState());
     setEditorErrors(EMPTY_ERRORS);
-    setPreparedSnapshot(null);
+    setEvidenceComposer(createInitialEvidenceComposer());
+    setEvidenceComposerErrors(EMPTY_COMPOSER_ERRORS);
+    setEvidenceFeedback(null);
+    setAssessmentRecord(null);
   }
 
   return (
@@ -413,9 +445,12 @@ function App() {
                 onProjectChange={handleProjectChange}
                 onFieldChange={handleFieldChange}
                 onToggleAI={handleToggleAI}
-                onAddEvidence={handleAddEvidence}
+                evidenceComposer={evidenceComposer}
+                evidenceComposerErrors={evidenceComposerErrors}
+                evidenceFeedback={evidenceFeedback}
+                onEvidenceComposerChange={handleEvidenceComposerChange}
+                onConfirmAddEvidence={handleConfirmAddEvidence}
                 onRemoveEvidence={handleRemoveEvidence}
-                onChangeEvidence={handleChangeEvidence}
                 onSubmit={() => {
                   void handleSubmitDraft();
                 }}
@@ -424,7 +459,7 @@ function App() {
             </div>
           </section>
 
-          <aside className="desk-sidebar" aria-label="Context and review">
+          <aside className="desk-sidebar" aria-label="Project reference">
             <ProjectContextPanel
               status={contextStatus}
               selectedProject={selectedProject}
@@ -432,103 +467,61 @@ function App() {
               projectDocuments={availableDocuments}
               onRetry={handleRetryContext}
             />
-
-            <section
-              className="side-panel"
-              aria-labelledby="review-panel-heading"
-            >
-              <div className="panel-header">
-                <span className="mono-label" id="review-panel-heading">
-                  02 INSPECT &amp; 03 REVIEW
-                </span>
-                <span className="mono-label panel-meta">M5.4–M5.5</span>
-              </div>
-
-              <div className="panel-body">
-                {submitError ? (
-                  <div className="panel-error" role="alert">
-                    <div className="panel-error-message">
-                      <AlertCircle
-                        className="status-icon"
-                        size={15}
-                        strokeWidth={2}
-                        aria-hidden="true"
-                      />
-                      <span>{submitError}</span>
-                    </div>
-                  </div>
-                ) : !preparedSnapshot ? (
-                  <p className="panel-empty">
-                    Complete any subset of fields and select{" "}
-                    <strong>Inspect issue</strong> to prepare a schema-valid
-                    issue draft snapshot. Live assessment execution and
-                    annotated findings will be connected in M5.4–M5.5.
-                  </p>
-                ) : (
-                  <div
-                    className="snapshot-preview"
-                    role="status"
-                    aria-live="polite"
-                  >
-                    <p className="snapshot-notice">
-                      Draft validated against <code>IssueDraftSchema</code>.
-                      Live assessment execution and findings report will be
-                      connected in M5.4–M5.5; no findings have been generated
-                      yet.
-                    </p>
-
-                    <dl className="snapshot-list">
-                      <div className="snapshot-row">
-                        <dt className="mono-label">PROJECT</dt>
-                        <dd>{preparedSnapshot.draft.projectId ?? "Not set"}</dd>
-                      </div>
-                      <div className="snapshot-row">
-                        <dt className="mono-label">LOCATION</dt>
-                        <dd>
-                          {preparedSnapshot.draft.locationId ?? "Not set"}
-                        </dd>
-                      </div>
-                      <div className="snapshot-row">
-                        <dt className="mono-label">DISCIPLINE</dt>
-                        <dd>
-                          {preparedSnapshot.draft.discipline
-                            ? getDisciplineLabel(
-                                preparedSnapshot.draft.discipline,
-                              )
-                            : "Not set"}
-                        </dd>
-                      </div>
-                      <div className="snapshot-row">
-                        <dt className="mono-label">TITLE</dt>
-                        <dd>{preparedSnapshot.draft.title ?? "Not set"}</dd>
-                      </div>
-                      <div className="snapshot-row">
-                        <dt className="mono-label">DOCUMENT REF</dt>
-                        <dd>
-                          {preparedSnapshot.draft.documentReference
-                            ? `${preparedSnapshot.draft.documentReference.documentNumber ?? "(missing number)"} / Rev ${preparedSnapshot.draft.documentReference.revision ?? "(missing revision)"}`
-                            : "Omitted"}
-                        </dd>
-                      </div>
-                      <div className="snapshot-row">
-                        <dt className="mono-label">EVIDENCE ITEMS</dt>
-                        <dd>{preparedSnapshot.draft.evidence.length}</dd>
-                      </div>
-                      <div className="snapshot-row">
-                        <dt className="mono-label">AI ANALYSIS</dt>
-                        <dd>
-                          {preparedSnapshot.enableAI
-                            ? "Requested (opt-in)"
-                            : "Off (deterministic only)"}
-                        </dd>
-                      </div>
-                    </dl>
-                  </div>
-                )}
-              </div>
-            </section>
           </aside>
         </div>
+
+        <section
+          className="report-section"
+          aria-label="Inspection report"
+          aria-live="polite"
+        >
+          {submitError ? (
+            <div className="report-placeholder">
+              <div className="sheet-header">
+                <span className="mono-label">
+                  02 INSPECT &amp; 03 REVIEW / REPORT
+                </span>
+                <span className="mono-label sheet-meta">REQUEST ERROR</span>
+              </div>
+              <div className="panel-body">
+                <div className="panel-error" role="alert">
+                  <div className="panel-error-message">
+                    <AlertCircle
+                      className="status-icon"
+                      size={15}
+                      strokeWidth={2}
+                      aria-hidden="true"
+                    />
+                    <span>{submitError}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ) : assessmentRecord ? (
+            <InspectionReport
+              draft={assessmentRecord.draft}
+              result={assessmentRecord.result}
+              projects={projects}
+              locations={allLocations}
+            />
+          ) : (
+            <div className="report-placeholder">
+              <div className="sheet-header">
+                <span className="mono-label">
+                  02 INSPECT &amp; 03 REVIEW / REPORT
+                </span>
+                <span className="mono-label sheet-meta">AWAITING DRAFT</span>
+              </div>
+              <div className="panel-body">
+                <p className="panel-empty">
+                  Enter at least one issue field above and select{" "}
+                  <strong>Inspect issue</strong> to generate an annotated
+                  inspection report.
+                </p>
+              </div>
+            </div>
+          )}
+        </section>
       </main>
 
       <footer className="app-footer">

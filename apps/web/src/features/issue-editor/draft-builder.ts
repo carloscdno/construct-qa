@@ -10,7 +10,12 @@ import {
   MAX_LOCATION_DETAILS_LENGTH,
   MAX_TITLE_LENGTH,
 } from "./types";
-import type { EditorValidationErrors, IssueEditorState } from "./types";
+import type {
+  EditorValidationErrors,
+  EvidenceComposerErrors,
+  EvidenceComposerState,
+  IssueEditorState,
+} from "./types";
 
 export function isEditorDraftEmpty(state: IssueEditorState): boolean {
   return (
@@ -26,15 +31,57 @@ export function isEditorDraftEmpty(state: IssueEditorState): boolean {
   );
 }
 
+export function hasUnconfirmedEvidenceInput(
+  composer: EvidenceComposerState,
+): boolean {
+  return Boolean(composer.fileName.trim() || composer.description.trim());
+}
+
+export function validateEvidenceComposer(
+  composer: EvidenceComposerState,
+  currentCount: number,
+): EvidenceComposerErrors {
+  const errors: EvidenceComposerErrors = {};
+
+  if (currentCount >= MAX_EVIDENCE_ITEMS) {
+    errors.limit = `At most ${MAX_EVIDENCE_ITEMS} evidence metadata items are allowed.`;
+    return errors;
+  }
+
+  const trimmedFileName = composer.fileName.trim();
+  const trimmedDescription = composer.description.trim();
+
+  if (!trimmedFileName) {
+    errors.fileName = "Enter a file name before adding evidence metadata.";
+  } else if (trimmedFileName.length > MAX_EVIDENCE_FILENAME_LENGTH) {
+    errors.fileName = `File name must be ${MAX_EVIDENCE_FILENAME_LENGTH} characters or fewer.`;
+  }
+
+  if (trimmedDescription.length > MAX_EVIDENCE_DESCRIPTION_LENGTH) {
+    errors.description = `Description must be ${MAX_EVIDENCE_DESCRIPTION_LENGTH} characters or fewer.`;
+  }
+
+  return errors;
+}
+
+export function hasEvidenceComposerErrors(
+  errors: EvidenceComposerErrors,
+): boolean {
+  return Boolean(errors.fileName || errors.description || errors.limit);
+}
+
 export function validateEditorForm(
   state: IssueEditorState,
+  composer?: EvidenceComposerState,
 ): EditorValidationErrors {
-  const errors: EditorValidationErrors = {
-    evidenceFileNames: {},
-    evidenceDescriptions: {},
-  };
+  const errors: EditorValidationErrors = {};
 
-  if (isEditorDraftEmpty(state)) {
+  if (composer && hasUnconfirmedEvidenceInput(composer)) {
+    errors.unconfirmedEvidence =
+      'You entered evidence details that have not been added yet. Select "Add evidence item" to attach them, or clear the evidence fields before inspecting.';
+  }
+
+  if (isEditorDraftEmpty(state) && !errors.unconfirmedEvidence) {
     errors.emptyDraft =
       "No issue information has been entered. Provide at least one field before inspecting an issue.";
     return errors;
@@ -64,40 +111,21 @@ export function validateEditorForm(
     errors.evidenceLimit = `At most ${MAX_EVIDENCE_ITEMS} evidence metadata items are allowed.`;
   }
 
-  for (const row of state.evidence) {
-    const trimmedFileName = row.fileName.trim();
-    const trimmedDescription = row.description.trim();
-
-    if (!trimmedFileName) {
-      errors.evidenceFileNames[row.id] =
-        "File name is required for each added evidence item.";
-    } else if (trimmedFileName.length > MAX_EVIDENCE_FILENAME_LENGTH) {
-      errors.evidenceFileNames[row.id] =
-        `File name must be ${MAX_EVIDENCE_FILENAME_LENGTH} characters or fewer.`;
-    }
-
-    if (trimmedDescription.length > MAX_EVIDENCE_DESCRIPTION_LENGTH) {
-      errors.evidenceDescriptions[row.id] =
-        `Description must be ${MAX_EVIDENCE_DESCRIPTION_LENGTH} characters or fewer.`;
-    }
-  }
-
   return errors;
 }
 
 export function hasEditorValidationErrors(
   errors: EditorValidationErrors,
 ): boolean {
-  return (
-    Boolean(errors.emptyDraft) ||
-    Boolean(errors.title) ||
-    Boolean(errors.description) ||
-    Boolean(errors.locationDetails) ||
-    Boolean(errors.documentNumber) ||
-    Boolean(errors.documentRevision) ||
-    Boolean(errors.evidenceLimit) ||
-    Object.keys(errors.evidenceFileNames).length > 0 ||
-    Object.keys(errors.evidenceDescriptions).length > 0
+  return Boolean(
+    errors.emptyDraft ||
+    errors.title ||
+    errors.description ||
+    errors.locationDetails ||
+    errors.documentNumber ||
+    errors.documentRevision ||
+    errors.evidenceLimit ||
+    errors.unconfirmedEvidence,
   );
 }
 

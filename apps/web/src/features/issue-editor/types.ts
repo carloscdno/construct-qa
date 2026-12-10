@@ -12,6 +12,18 @@ export interface EvidenceDraftRow {
   description: string;
 }
 
+export interface EvidenceComposerState {
+  type: EvidenceType;
+  fileName: string;
+  description: string;
+}
+
+export interface EvidenceComposerErrors {
+  fileName?: string;
+  description?: string;
+  limit?: string;
+}
+
 export interface IssueEditorState {
   projectId: string;
   locationId: string;
@@ -33,8 +45,7 @@ export interface EditorValidationErrors {
   documentNumber?: string;
   documentRevision?: string;
   evidenceLimit?: string;
-  evidenceFileNames: Record<string, string>;
-  evidenceDescriptions: Record<string, string>;
+  unconfirmedEvidence?: string;
 }
 
 export interface PreparedDraftSnapshot {
@@ -75,6 +86,14 @@ export const EVIDENCE_TYPE_OPTIONS: readonly {
   { value: "DOCUMENT", label: "Document" },
   { value: "OTHER", label: "Other" },
 ];
+
+export function createInitialEvidenceComposer(): EvidenceComposerState {
+  return {
+    type: "PHOTO",
+    fileName: "",
+    description: "",
+  };
+}
 
 export function createInitialEditorState(): IssueEditorState {
   return {

@@ -15,7 +15,12 @@ import {
   MAX_TITLE_LENGTH,
   formatLocationLabel,
 } from "./types";
-import type { EditorValidationErrors, IssueEditorState } from "./types";
+import type {
+  EditorValidationErrors,
+  EvidenceComposerErrors,
+  EvidenceComposerState,
+  IssueEditorState,
+} from "./types";
 import type { ContextLoadStatus } from "./ProjectContextPanel";
 import type { ApiConnectionStatus } from "../../components/layout/SystemStatus";
 
@@ -39,13 +44,15 @@ interface IssueEditorFormProps {
     value: IssueEditorState[K],
   ) => void;
   onToggleAI: (enabled: boolean) => void;
-  onAddEvidence: () => void;
-  onRemoveEvidence: (id: string) => void;
-  onChangeEvidence: (
-    id: string,
+  evidenceComposer: EvidenceComposerState;
+  evidenceComposerErrors: EvidenceComposerErrors;
+  evidenceFeedback: string | null;
+  onEvidenceComposerChange: (
     field: "type" | "fileName" | "description",
     value: string,
   ) => void;
+  onConfirmAddEvidence: () => void;
+  onRemoveEvidence: (id: string) => void;
   onSubmit: () => void;
   onReset: () => void;
 }
@@ -62,9 +69,12 @@ export function IssueEditorForm({
   onProjectChange,
   onFieldChange,
   onToggleAI,
-  onAddEvidence,
+  evidenceComposer,
+  evidenceComposerErrors,
+  evidenceFeedback,
+  onEvidenceComposerChange,
+  onConfirmAddEvidence,
   onRemoveEvidence,
-  onChangeEvidence,
   onSubmit,
   onReset,
 }: IssueEditorFormProps) {
@@ -338,12 +348,14 @@ export function IssueEditorForm({
 
       <EvidenceSection
         items={state.evidence}
-        fileNameErrors={errors.evidenceFileNames}
-        descriptionErrors={errors.evidenceDescriptions}
+        composer={evidenceComposer}
+        composerErrors={evidenceComposerErrors}
+        feedbackMessage={evidenceFeedback}
         limitError={errors.evidenceLimit}
-        onAddItem={onAddEvidence}
+        unconfirmedError={errors.unconfirmedEvidence}
+        onComposerChange={onEvidenceComposerChange}
+        onConfirmAdd={onConfirmAddEvidence}
         onRemoveItem={onRemoveEvidence}
-        onChangeItem={onChangeEvidence}
       />
 
       <div className="editor-controls">
@@ -370,7 +382,7 @@ export function IssueEditorForm({
               className="primary-button"
               disabled={submitDisabled}
             >
-              {isSubmitting ? "Checking API..." : "Inspect issue"}
+              {isSubmitting ? "Inspecting..." : "Inspect issue"}
             </button>
             <button
               type="button"
