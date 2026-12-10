@@ -1,0 +1,54 @@
+:root {
+  /* Color palette — Technical Editorial */
+  --color-bg: #f2f0e9;
+  --color-surface: #faf9f5;
+  --color-fg: #242923;
+  --color-fg-secondary: #666b61;
+  --color-accent: #c24d28;
+  --color-accent-fg: #ffffff;
+  --color-positive: #536b59;
+  --color-warning: #986017;
+  --color-error: #a32e2e;
+  --color-border: #b9bcb2;
+  --color-border-strong: #666b61;
+
+  /* Typography */
+  --font-sans:
+    "Instrument Sans Variable", "Instrument Sans", system-ui, -apple-system,
+    sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --text-12: 0.75rem;
+  --text-14: 0.875rem;
+  --text-16: 1rem;
+  --text-18: 1.125rem;
+  --text-24: 1.5rem;
+  --text-36: 2.25rem;
+
+  --leading-tight: 1.2;
+  --leading-snug: 1.35;
+  --leading-normal: 1.55;
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  /* Spacing scale */
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --space-48: 48px;
+  --space-64: 64px;
+
+  /* Geometry and layout */
+  --radius-none: 0px;
+  --container-max: 1120px;
+
+  /* Accessible focus ring (WCAG SC 1.4.11 >= 3:1) */
+  --focus-ring: 2px solid var(--color-accent);
+  --focus-offset: 2px;
+}

@@ -1,73 +1,45 @@
-# React + TypeScript + Vite
+# ConstructQA Web (`@constructqa/web`)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Frontend workspace for **ConstructQA**, an experimental AI-assisted quality assurance platform for construction issue reports.
 
-Currently, two official plugins are available:
+## Stack
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- React 19 + TypeScript (strict mode) + Vite
+- Custom CSS with centralized design tokens (no CSS framework)
+- Locally bundled typography: `@fontsource-variable/instrument-sans` and `@fontsource/ibm-plex-mono`
+- Icons: `lucide-react`
 
-## React Compiler
+## Visual Direction — Technical Editorial
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- **Brand**: `ConstructQA` (no trailing period) with **The Reference Point** logo mark
+- **Palette**: Warm paper (`#F2F0E9`), working surface (`#FAF9F5`), carbon ink (`#242923`), secondary ink (`#666B61`), accent (`#C24D28`), positive (`#536B59`), warning (`#986017`), error (`#A32E2E`), structural gridlines (`#B9BCB2`)
+- **Geometry**: Square corners, crisp `1px` hairlines, deliberate whitespace, no decorative shadows or gradients
 
-## Expanding the ESLint configuration
+## Structure
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+- `public/favicon.svg` — The Reference Point SVG symbol
+- `src/styles/tokens.css` — Centralized color, typography, spacing, layout, and focus tokens
+- `src/styles/typography.css` — Bundled Fontsource imports and typographic scale
+- `src/styles/global.css` — Base resets, accessible focus styles, skip link, reduced-motion rules
+- `src/components/layout/` — `Brand.tsx`, `SystemStatus.tsx`, `AppHeader.tsx`
+- `src/api/health.ts` — Abortable `/api/health` client
 
-```js
-export default defineConfig([
-  globalIgnores(["dist"]),
-  {
-    files: ["**/*.{ts,tsx}"],
-    extends: [
-      // Other configs...
+## Development Commands
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+Run from the repository root:
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ["./tsconfig.node.json", "./tsconfig.app.json"],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-]);
+```bash
+# Start API (127.0.0.1:3000) and Web (localhost:5173) together
+npm run dev
+
+# Start Web workspace alone (useful to test API unavailable state)
+npm run dev -w @constructqa/web
+
+# Type-check and build production bundle
+npm run build -w @constructqa/web
+
+# Preview built bundle locally
+npm run preview -w @constructqa/web
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from "eslint-plugin-react-x";
-import reactDom from "eslint-plugin-react-dom";
-
-export default defineConfig([
-  globalIgnores(["dist"]),
-  {
-    files: ["**/*.{ts,tsx}"],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs["recommended-typescript"],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ["./tsconfig.node.json", "./tsconfig.app.json"],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-]);
-```
+In development, Vite proxies `/api/*` requests to `http://127.0.0.1:3000` (configured in `vite.config.ts`).
