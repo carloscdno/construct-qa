@@ -2488,6 +2488,40 @@ Trade-offs: custom CSS requires explicit maintenance as UI complexity grows; no 
 
 ---
 
+## ADR-034 — Project Context Endpoint and Issue Editor
+
+- Date: 2026-12-10
+- Status: Accepted
+- Milestone: M5.3
+
+### Context
+
+The Issue Inspector editor required synthetic project, location, and document records without duplicating the backend dataset in the frontend. The editor also needed to support incomplete issue drafts while keeping live assessment execution scoped to upcoming milestones.
+
+### Decision
+
+- Expose a minimal read-only `GET /api/context` endpoint returning `projects`, `locations`, and `documents` validated through a shared `ProjectContextSchema`, intentionally excluding historical issues.
+- Link `@constructqa/shared` into `@constructqa/web` so the editor consumes domain types and validates drafts against `IssueDraftSchema` directly.
+- Build the Issue Inspector editor with project-scoped location filtering (clearing incompatible locations on project change), a project reference panel, free-text optional document reference, optional metadata-only evidence items with required file names, and a default-off AI analysis toggle.
+- Synchronize manual refresh and submission checks with backend reachability so mid-session API outages disable dependent controls while preserving the user's drafted fields.
+- Block completely empty form submissions in the UI with a clear notice while still permitting partially incomplete drafts to reach inspection.
+
+### Rationale & Trade-offs
+
+Serving context from the API maintains a single source of truth for synthetic project data and exercises realistic loading, offline, and recovery flows. Preventing completely empty submissions avoids accidental noise in the UI without weakening backend validation rules, which continue to accept empty drafts.
+
+Trade-offs: introduces a small read-only endpoint and API contract update; switching projects clears prior locations rather than allowing mismatched selections from the dropdown; live assessment execution and automated frontend UI tests remain deferred to M5.4–M5.5 and M6.
+
+### Verification
+
+- Shared context schema tests: Passed.
+- API context endpoint integration tests: Passed.
+- Local quality gates and workspace builds: Passed.
+- Owner manual browser verification (context loading, incomplete drafts, empty-form guard, mid-session backend outage and recovery, responsive layout): Passed.
+- CI execution: Passed.
+
+---
+
 ## Pending Decisions
 
 - Deployment platform.
