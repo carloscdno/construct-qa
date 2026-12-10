@@ -59,6 +59,17 @@ button {
   top: var(--space-12);
 }
 
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+
+  button {
+    border: 1px solid ButtonText;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

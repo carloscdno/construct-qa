@@ -230,6 +230,7 @@
 .sheet-meta,
 .panel-meta {
   color: var(--color-fg-secondary);
+  overflow-wrap: anywhere;
 }
 
 .sheet-body,
@@ -645,6 +646,7 @@
   font-size: var(--text-14);
   font-weight: var(--weight-semibold);
   color: var(--color-fg);
+  overflow-wrap: anywhere;
 }
 
 .document-revision {
@@ -657,6 +659,7 @@
 .document-title {
   font-size: var(--text-14);
   color: var(--color-fg);
+  overflow-wrap: anywhere;
 }
 
 .document-discipline {
@@ -693,6 +696,7 @@
   align-items: flex-start;
   gap: var(--space-12);
   color: var(--color-fg);
+  min-width: 0;
 }
 
 .loading-panel-main .status-icon {
@@ -703,6 +707,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+  min-width: 0;
 }
 
 .loading-panel-title {
@@ -786,6 +791,7 @@
 
 .error-detail-path {
   color: var(--color-error);
+  overflow-wrap: anywhere;
 }
 
 .error-panel-actions {
@@ -810,6 +816,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-12) var(--space-16);
+  min-width: 0;
+  max-width: 100%;
 }
 
 .report-header-meta {
@@ -817,6 +825,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-8) var(--space-16);
+  min-width: 0;
+  max-width: 100%;
 }
 
 .stale-banner {
@@ -838,6 +848,7 @@
   font-size: var(--text-14);
   font-weight: var(--weight-medium);
   color: var(--color-warning);
+  min-width: 0;
 }
 
 .stale-banner-message .status-icon {
@@ -1006,6 +1017,7 @@
 
 .ai-model-tag {
   color: var(--color-fg-secondary);
+  overflow-wrap: anywhere;
 }
 
 .ai-panel-message {
@@ -1255,6 +1267,7 @@
   font-size: var(--text-14);
   font-weight: var(--weight-medium);
   color: var(--color-fg);
+  overflow-wrap: anywhere;
 }
 
 .finding-sub-label {
@@ -1304,6 +1317,7 @@
 .finding-recommendation p {
   font-size: var(--text-14);
   color: var(--color-fg);
+  overflow-wrap: anywhere;
 }
 
 .report-disclaimer {
@@ -1387,6 +1401,18 @@
     grid-template-columns: 1fr;
   }
 
+  .form-field input[type="text"],
+  .form-field select,
+  .form-field textarea {
+    font-size: var(--text-16);
+  }
+
+  .status-refresh-button,
+  .secondary-button,
+  .icon-text-button {
+    min-height: 36px;
+  }
+
   .report-counts {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 100%;
@@ -1411,8 +1437,23 @@
     font-size: var(--text-16);
   }
 
-  .editor-actions {
+  .editor-actions,
+  .error-panel-actions,
+  .evidence-composer-actions {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .loading-panel,
+  .stale-banner,
+  .report-header-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .loading-panel button,
+  .stale-banner button,
+  .report-header-actions button {
+    width: 100%;
   }
 }
