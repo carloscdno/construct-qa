@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AlertCircle } from "lucide-react";
 import type {
   EvidenceType,
   IssueDraft,
@@ -19,9 +18,16 @@ import {
   buildIssueDraft,
   hasEditorValidationErrors,
   hasEvidenceComposerErrors,
+  hasUnconfirmedEvidenceInput,
+  serializeEditorComparisonKey,
   validateEditorForm,
   validateEvidenceComposer,
 } from "./features/issue-editor/draft-builder";
+import {
+  clearStoredDraft,
+  loadStoredDraft,
+  saveStoredDraft,
+} from "./features/issue-editor/draft-storage";
 import {
   MAX_EVIDENCE_ITEMS,
   createInitialEditorState,
@@ -33,16 +39,31 @@ import type {
   EvidenceComposerState,
   IssueEditorState,
 } from "./features/issue-editor/types";
+import { AssessmentErrorPanel } from "./features/inspection-report/AssessmentErrorPanel";
+import type { AssessmentRequestError } from "./features/inspection-report/AssessmentErrorPanel";
+import { AssessmentLoadingPanel } from "./features/inspection-report/AssessmentLoadingPanel";
 import { InspectionReport } from "./features/inspection-report/InspectionReport";
 import "./App.css";
 
 interface AssessmentRecord {
   draft: IssueDraft;
   result: ValidationResult;
+  submittedKey: string;
 }
 
 const EMPTY_ERRORS: EditorValidationErrors = {};
 const EMPTY_COMPOSER_ERRORS: EvidenceComposerErrors = {};
+
+function getScrollBehavior(): ScrollBehavior {
+  if (
+    typeof window !== "undefined" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  ) {
+    return "auto";
+  }
+
+  return "smooth";
+}
 
 function App() {
   const [apiStatus, setApiStatus] = useState<ApiConnectionStatus>("checking");
@@ -54,23 +75,37 @@ function App() {
   const [contextData, setContextData] = useState<ProjectContext | null>(null);
   const [contextAttempt, setContextAttempt] = useState(0);
 
+  const [initialDraft] = useState(loadStoredDraft);
+
   const [editorState, setEditorState] = useState<IssueEditorState>(
-    createInitialEditorState,
+    initialDraft.editorState,
   );
   const [editorErrors, setEditorErrors] =
     useState<EditorValidationErrors>(EMPTY_ERRORS);
   const [evidenceComposer, setEvidenceComposer] =
-    useState<EvidenceComposerState>(createInitialEvidenceComposer);
+    useState<EvidenceComposerState>(initialDraft.evidenceComposer);
   const [evidenceComposerErrors, setEvidenceComposerErrors] =
     useState<EvidenceComposerErrors>(EMPTY_COMPOSER_ERRORS);
   const [evidenceFeedback, setEvidenceFeedback] = useState<string | null>(null);
+
   const [assessmentRecord, setAssessmentRecord] =
     useState<AssessmentRecord | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submittingWithAI, setSubmittingWithAI] = useState(false);
+  const [submitError, setSubmitError] = useState<AssessmentRequestError | null>(
+    null,
+  );
+  const [cancelNotice, setCancelNotice] = useState<string | null>(null);
 
-  const evidenceCounterRef = useRef(0);
+  const evidenceCounterRef = useRef(initialDraft.editorState.evidence.length);
   const submitControllerRef = useRef<AbortController | null>(null);
+  const requestIdRef = useRef(0);
+  const editorSectionRef = useRef<HTMLElement | null>(null);
+  const reportSectionRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    saveStoredDraft(editorState, evidenceComposer);
+  }, [editorState, evidenceComposer]);
 
   useEffect(() => {
     return () => {
@@ -91,7 +126,9 @@ function App() {
         if (!controller.signal.aborted) {
           setHealth(data);
           setApiStatus("connected");
-          setSubmitError(null);
+          setSubmitError((previous) =>
+            previous?.kind === "network" ? null : previous,
+          );
         }
       } catch {
         if (!controller.signal.aborted) {
@@ -162,19 +199,42 @@ function App() {
     );
   }, [contextData, editorState.projectId]);
 
+  const currentComparisonKey = useMemo(
+    () => serializeEditorComparisonKey(editorState),
+    [editorState],
+  );
+
+  const isResultStale = useMemo(() => {
+    if (!assessmentRecord) {
+      return false;
+    }
+
+    return (
+      currentComparisonKey !== assessmentRecord.submittedKey ||
+      hasUnconfirmedEvidenceInput(evidenceComposer)
+    );
+  }, [assessmentRecord, currentComparisonKey, evidenceComposer]);
+
   function handleHeaderRefresh() {
-    setSubmitError(null);
+    setCancelNotice(null);
+    setSubmitError((previous) =>
+      previous?.kind === "network" ? null : previous,
+    );
     setHealthAttempt((previous) => previous + 1);
     setContextAttempt((previous) => previous + 1);
   }
 
   function handleRetryContext() {
-    setSubmitError(null);
+    setCancelNotice(null);
+    setSubmitError((previous) =>
+      previous?.kind === "network" ? null : previous,
+    );
     setContextAttempt((previous) => previous + 1);
     setHealthAttempt((previous) => previous + 1);
   }
 
   function handleProjectChange(nextProjectId: string) {
+    setCancelNotice(null);
     setEditorState((previous) => {
       const nextLocationValid =
         Boolean(nextProjectId) &&
@@ -207,6 +267,7 @@ function App() {
       "projectId" | "evidence" | "enableAI"
     >,
   >(field: K, value: IssueEditorState[K]) {
+    setCancelNotice(null);
     setEditorState((previous) => ({
       ...previous,
       [field]: value,
@@ -226,6 +287,7 @@ function App() {
   }
 
   function handleToggleAI(enabled: boolean) {
+    setCancelNotice(null);
     setEditorState((previous) => ({
       ...previous,
       enableAI: enabled,
@@ -236,6 +298,7 @@ function App() {
     field: "type" | "fileName" | "description",
     value: string,
   ) {
+    setCancelNotice(null);
     setEvidenceComposer((previous) => {
       if (field === "type") {
         return { ...previous, type: value as EvidenceType };
@@ -261,6 +324,7 @@ function App() {
   }
 
   function handleConfirmAddEvidence() {
+    setCancelNotice(null);
     const errors = validateEvidenceComposer(
       evidenceComposer,
       editorState.evidence.length,
@@ -309,6 +373,7 @@ function App() {
   }
 
   function handleRemoveEvidence(id: string) {
+    setCancelNotice(null);
     setEditorState((previous) => ({
       ...previous,
       evidence: previous.evidence.filter((item) => item.id !== id),
@@ -330,59 +395,133 @@ function App() {
     setEditorErrors(validationErrors);
 
     if (hasEditorValidationErrors(validationErrors)) {
-      setAssessmentRecord(null);
       return;
     }
 
     const draft = buildIssueDraft(editorState);
+    const submittedKey = serializeEditorComparisonKey(editorState);
+    const enableAI = editorState.enableAI;
 
     submitControllerRef.current?.abort();
     const controller = new AbortController();
     submitControllerRef.current = controller;
 
+    requestIdRef.current += 1;
+    const currentRequestId = requestIdRef.current;
+
     setIsSubmitting(true);
+    setSubmittingWithAI(enableAI);
     setSubmitError(null);
+    setCancelNotice(null);
 
     try {
       const result = await assessIssueDraft(draft, {
-        enableAI: editorState.enableAI,
+        enableAI,
         signal: controller.signal,
       });
 
-      if (controller.signal.aborted) {
+      if (
+        controller.signal.aborted ||
+        currentRequestId !== requestIdRef.current
+      ) {
         return;
       }
 
-      setAssessmentRecord({ draft, result });
+      setAssessmentRecord({ draft, result, submittedKey });
+      setApiStatus("connected");
+
+      if (contextStatus === "error") {
+        setContextAttempt((previous) => previous + 1);
+      }
+
+      reportSectionRef.current?.scrollIntoView({
+        behavior: getScrollBehavior(),
+        block: "start",
+      });
     } catch (error) {
-      if (controller.signal.aborted) {
+      if (
+        controller.signal.aborted ||
+        currentRequestId !== requestIdRef.current
+      ) {
         return;
       }
-
-      setAssessmentRecord(null);
 
       if (error instanceof AssessmentApiError) {
-        setSubmitError(error.message);
+        setSubmitError({
+          kind: error.code ? "api" : "invalid_response",
+          message: error.message,
+          status: error.status,
+          code: error.code,
+          details: error.details,
+        });
       } else {
         setHealth(null);
         setApiStatus("unavailable");
         setContextData(null);
         setContextStatus("error");
-        setSubmitError(
-          "Unable to reach the backend API. Your draft has been preserved locally — reconnect and retry.",
-        );
+        setSubmitError({
+          kind: "network",
+          message:
+            "Unable to reach the backend API. Your draft has been preserved locally — reconnect and retry.",
+        });
       }
     } finally {
-      if (!controller.signal.aborted) {
+      if (
+        !controller.signal.aborted &&
+        currentRequestId === requestIdRef.current
+      ) {
         setIsSubmitting(false);
       }
     }
   }
 
+  function handleCancelInspection() {
+    if (!isSubmitting) {
+      return;
+    }
+
+    submitControllerRef.current?.abort();
+    submitControllerRef.current = null;
+    requestIdRef.current += 1;
+    setIsSubmitting(false);
+    setCancelNotice(
+      "Inspection cancelled. Your draft remains ready to edit or re-inspect.",
+    );
+  }
+
+  function handleRetryInspection() {
+    if (submitError?.kind === "network") {
+      setHealthAttempt((previous) => previous + 1);
+      setContextAttempt((previous) => previous + 1);
+    }
+
+    void handleSubmitDraft();
+  }
+
+  function handleDismissError() {
+    setSubmitError(null);
+  }
+
+  function handleEditDraft() {
+    editorSectionRef.current?.scrollIntoView({
+      behavior: getScrollBehavior(),
+      block: "start",
+    });
+
+    const focusTarget = document.getElementById("issue-title");
+    if (focusTarget instanceof HTMLElement) {
+      focusTarget.focus({ preventScroll: true });
+    }
+  }
+
   function handleResetDraft() {
     submitControllerRef.current?.abort();
+    submitControllerRef.current = null;
+    requestIdRef.current += 1;
+    clearStoredDraft();
     setIsSubmitting(false);
     setSubmitError(null);
+    setCancelNotice(null);
     setEditorState(createInitialEditorState());
     setEditorErrors(EMPTY_ERRORS);
     setEvidenceComposer(createInitialEvidenceComposer());
@@ -420,6 +559,7 @@ function App() {
 
         <div className="desk-layout">
           <section
+            ref={editorSectionRef}
             className="inspection-sheet"
             aria-labelledby="editor-sheet-heading"
           >
@@ -438,6 +578,7 @@ function App() {
                 errors={editorErrors}
                 apiStatus={apiStatus}
                 isSubmitting={isSubmitting}
+                isResultStale={isResultStale}
                 contextStatus={contextStatus}
                 projects={projects}
                 availableLocations={availableLocations}
@@ -454,6 +595,7 @@ function App() {
                 onSubmit={() => {
                   void handleSubmitDraft();
                 }}
+                onCancelSubmit={handleCancelInspection}
                 onReset={handleResetDraft}
               />
             </div>
@@ -471,55 +613,66 @@ function App() {
         </div>
 
         <section
+          ref={reportSectionRef}
           className="report-section"
           aria-label="Inspection report"
-          aria-live="polite"
         >
-          {submitError ? (
-            <div className="report-placeholder">
-              <div className="sheet-header">
-                <span className="mono-label">
-                  02 INSPECT &amp; 03 REVIEW / REPORT
-                </span>
-                <span className="mono-label sheet-meta">REQUEST ERROR</span>
-              </div>
-              <div className="panel-body">
-                <div className="panel-error" role="alert">
-                  <div className="panel-error-message">
-                    <AlertCircle
-                      className="status-icon"
-                      size={15}
-                      strokeWidth={2}
-                      aria-hidden="true"
-                    />
-                    <span>{submitError}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          ) : assessmentRecord ? (
+          {isSubmitting && (
+            <AssessmentLoadingPanel
+              enableAI={submittingWithAI}
+              hasPreviousReport={Boolean(assessmentRecord)}
+              onCancel={handleCancelInspection}
+            />
+          )}
+
+          {cancelNotice && !isSubmitting && (
+            <p className="cancel-notice" role="status" aria-live="polite">
+              {cancelNotice}
+            </p>
+          )}
+
+          {submitError && (
+            <AssessmentErrorPanel
+              error={submitError}
+              isSubmitting={isSubmitting}
+              onRetry={handleRetryInspection}
+              onDismiss={handleDismissError}
+            />
+          )}
+
+          {assessmentRecord ? (
             <InspectionReport
               draft={assessmentRecord.draft}
               result={assessmentRecord.result}
               projects={projects}
               locations={allLocations}
+              isStale={isResultStale}
+              isSubmitting={isSubmitting}
+              canReinspect={apiStatus === "connected"}
+              onReinspect={() => {
+                void handleSubmitDraft();
+              }}
+              onEditDraft={handleEditDraft}
             />
           ) : (
-            <div className="report-placeholder">
-              <div className="sheet-header">
-                <span className="mono-label">
-                  02 INSPECT &amp; 03 REVIEW / REPORT
-                </span>
-                <span className="mono-label sheet-meta">AWAITING DRAFT</span>
+            !isSubmitting &&
+            !submitError && (
+              <div className="report-placeholder">
+                <div className="sheet-header">
+                  <span className="mono-label">
+                    02 INSPECT &amp; 03 REVIEW / REPORT
+                  </span>
+                  <span className="mono-label sheet-meta">AWAITING DRAFT</span>
+                </div>
+                <div className="panel-body">
+                  <p className="panel-empty">
+                    Enter at least one issue field above and select{" "}
+                    <strong>Inspect issue</strong> to generate an annotated
+                    inspection report.
+                  </p>
+                </div>
               </div>
-              <div className="panel-body">
-                <p className="panel-empty">
-                  Enter at least one issue field above and select{" "}
-                  <strong>Inspect issue</strong> to generate an annotated
-                  inspection report.
-                </p>
-              </div>
-            </div>
+            )
           )}
         </section>
       </main>

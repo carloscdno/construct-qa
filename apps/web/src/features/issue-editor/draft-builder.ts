@@ -129,6 +129,25 @@ export function hasEditorValidationErrors(
   );
 }
 
+export function serializeEditorComparisonKey(state: IssueEditorState): string {
+  return JSON.stringify({
+    projectId: state.projectId.trim(),
+    locationId: state.locationId.trim(),
+    locationDetails: state.locationDetails.trim(),
+    discipline: state.discipline,
+    title: state.title.trim(),
+    description: state.description.trim(),
+    documentNumber: state.documentNumber.trim(),
+    documentRevision: state.documentRevision.trim(),
+    evidence: state.evidence.map((row) => ({
+      type: row.type,
+      fileName: row.fileName.trim(),
+      description: row.description.trim(),
+    })),
+    enableAI: state.enableAI,
+  });
+}
+
 export function buildIssueDraft(state: IssueEditorState): IssueDraft {
   const projectId = state.projectId.trim();
   const locationId = state.locationId.trim();

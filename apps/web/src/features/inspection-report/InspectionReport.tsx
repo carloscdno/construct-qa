@@ -1,4 +1,10 @@
-import { CircleAlert, CircleCheck, TriangleAlert } from "lucide-react";
+import {
+  ArrowUp,
+  CircleAlert,
+  CircleCheck,
+  RefreshCw,
+  TriangleAlert,
+} from "lucide-react";
 import type {
   ConstructionProject,
   IssueDraft,
@@ -20,6 +26,11 @@ interface InspectionReportProps {
   result: ValidationResult;
   projects: readonly ConstructionProject[];
   locations: readonly ProjectLocation[];
+  isStale: boolean;
+  isSubmitting: boolean;
+  canReinspect: boolean;
+  onReinspect: () => void;
+  onEditDraft: () => void;
 }
 
 export function InspectionReport({
@@ -27,6 +38,11 @@ export function InspectionReport({
   result,
   projects,
   locations,
+  isStale,
+  isSubmitting,
+  canReinspect,
+  onReinspect,
+  onEditDraft,
 }: InspectionReportProps) {
   const statusMeta = ASSESSMENT_STATUS_META[result.status];
   const counts = summarizeFindings(result.findings);
@@ -38,18 +54,57 @@ export function InspectionReport({
     : draft.locationId;
 
   return (
-    <article className="report-sheet" aria-labelledby="report-status-heading">
+    <article
+      className={`report-sheet${isStale ? " report-sheet--stale" : ""}`}
+      aria-labelledby="report-status-heading"
+    >
       <div className="sheet-header">
         <span className="mono-label">02 INSPECT &amp; 03 REVIEW / REPORT</span>
-        <div className="report-header-meta">
-          <span className="mono-label sheet-meta">
-            ID {result.assessmentId}
-          </span>
-          <span className="mono-label sheet-meta">
-            {formatAssessedTimestamp(result.assessedAt)}
-          </span>
+        <div className="report-header-actions">
+          <div className="report-header-meta">
+            <span className="mono-label sheet-meta">
+              ID {result.assessmentId}
+            </span>
+            <span className="mono-label sheet-meta">
+              {formatAssessedTimestamp(result.assessedAt)}
+            </span>
+          </div>
+          <button
+            type="button"
+            className="secondary-button"
+            onClick={onEditDraft}
+          >
+            <ArrowUp size={13} strokeWidth={2} aria-hidden="true" />
+            <span>Edit draft</span>
+          </button>
         </div>
       </div>
+
+      {isStale && (
+        <div className="stale-banner" role="status" aria-live="polite">
+          <div className="stale-banner-message">
+            <TriangleAlert
+              className="status-icon"
+              size={15}
+              strokeWidth={2}
+              aria-hidden="true"
+            />
+            <span>
+              Draft changed since this inspection — findings below reflect the
+              previously submitted snapshot.
+            </span>
+          </div>
+          <button
+            type="button"
+            className="secondary-button"
+            onClick={onReinspect}
+            disabled={!canReinspect || isSubmitting}
+          >
+            <RefreshCw size={13} strokeWidth={2} aria-hidden="true" />
+            <span>Re-inspect now</span>
+          </button>
+        </div>
+      )}
 
       <div
         className={`report-status-band report-status-band--${statusMeta.tone}`}

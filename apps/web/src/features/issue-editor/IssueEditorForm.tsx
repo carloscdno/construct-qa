@@ -1,4 +1,5 @@
 import type { FormEvent } from "react";
+import { X } from "lucide-react";
 import type {
   ConstructionProject,
   Discipline,
@@ -29,6 +30,7 @@ interface IssueEditorFormProps {
   errors: EditorValidationErrors;
   apiStatus: ApiConnectionStatus;
   isSubmitting: boolean;
+  isResultStale: boolean;
   contextStatus: ContextLoadStatus;
   projects: readonly ConstructionProject[];
   availableLocations: readonly ProjectLocation[];
@@ -54,6 +56,7 @@ interface IssueEditorFormProps {
   onConfirmAddEvidence: () => void;
   onRemoveEvidence: (id: string) => void;
   onSubmit: () => void;
+  onCancelSubmit: () => void;
   onReset: () => void;
 }
 
@@ -62,6 +65,7 @@ export function IssueEditorForm({
   errors,
   apiStatus,
   isSubmitting,
+  isResultStale,
   contextStatus,
   projects,
   availableLocations,
@@ -76,6 +80,7 @@ export function IssueEditorForm({
   onConfirmAddEvidence,
   onRemoveEvidence,
   onSubmit,
+  onCancelSubmit,
   onReset,
 }: IssueEditorFormProps) {
   function handleFormSubmit(event: FormEvent<HTMLFormElement>) {
@@ -382,8 +387,22 @@ export function IssueEditorForm({
               className="primary-button"
               disabled={submitDisabled}
             >
-              {isSubmitting ? "Inspecting..." : "Inspect issue"}
+              {isSubmitting
+                ? "Inspecting..."
+                : isResultStale
+                  ? "Re-inspect issue"
+                  : "Inspect issue"}
             </button>
+            {isSubmitting && (
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={onCancelSubmit}
+              >
+                <X size={13} strokeWidth={2} aria-hidden="true" />
+                <span>Cancel</span>
+              </button>
+            )}
             <button
               type="button"
               className="secondary-button"
