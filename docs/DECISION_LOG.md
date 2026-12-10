@@ -2522,6 +2522,38 @@ Trade-offs: introduces a small read-only endpoint and API contract update; switc
 
 ---
 
+## ADR-035 — Inspection Report and Annotated Findings
+
+- Date: 2026-12-10
+- Status: Accepted
+- Milestone: M5.4
+
+### Context
+
+Users needed a clear, honest presentation of assessment results showing the exact submitted issue draft, deterministic findings, optional AI analysis status, extracted details, and human-review boundaries without fabricating inline highlights or approval claims.
+
+### Decision
+
+- Wire a typed frontend assessment client calling `POST /api/assessments` with explicit `enableAI` opt-in, validating responses against `ValidationResultSchema` and parsing structured API errors.
+- Render the inspection report as a full-width Technical Editorial sheet below the editor, containing assessment metadata, derived status (`Incomplete`, `Needs review`, `No blocking findings` — explicitly not formal approval), severity/source summary counts, a dedicated AI analysis panel (`Not requested`, `Completed`, `Skipped`, `Failed`), a read-only submitted draft snapshot, numbered findings separating `Deterministic rule` from `AI advisory`, verbatim grounded evidence excerpts, related historical issue identifiers, recommendations, and a human-review disclaimer.
+- Hide internal finding codes and raw technical field paths from user-facing annotations, displaying readable field names instead.
+- Show the selected structured location as a reference line beneath AI-extracted `Reported location` to assist human cross-checking, while keeping the frozen M4 AI context untouched and deferring root-cause resolution of text-versus-location mismatch detection to M6 exploratory defect tracking.
+- Refine evidence metadata entry to a confirm-to-add composer with explicit confirmation feedback, live item count, and an unconfirmed-input guard before submission.
+
+### Rationale & Trade-offs
+
+Connecting the real assessment endpoint in M5.4 allows live verification of deterministic and advisory AI states without fabricated placeholders. Separating deterministic findings from AI status prevents degraded AI failures from being mistaken for clean assessments.
+
+Trade-offs: advanced application resilience states (stale-result warnings on post-inspection edits, structured error details, and explicit cancellation/retry flows) remain deferred to M5.5; automated UI component and end-to-end tests remain deferred to M6; cross-checking text against selected location metadata remains manual until the M6 defect fix.
+
+### Verification
+
+- Local quality gates, workspace builds, and backend regression tests: Passed.
+- Owner manual browser verification (incomplete, warning, and no-blocking flows; AI skipped/completed/degraded display; confirm-to-add evidence flow; readable annotations; responsive layout): Passed.
+- CI execution: Passed.
+
+---
+
 ## Pending Decisions
 
 - Deployment platform.
