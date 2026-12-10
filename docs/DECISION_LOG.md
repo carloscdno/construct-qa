@@ -2554,6 +2554,38 @@ Trade-offs: advanced application resilience states (stale-result warnings on pos
 
 ---
 
+## ADR-036 — Application States, Stale Result Prevention, and Draft Persistence
+
+- Date: 2026-12-10
+- Status: Accepted
+- Milestone: M5.5
+
+### Context
+
+After wiring live assessments in M5.4, editing a draft left previous findings visible without warning that results were outdated. The application also needed explicit loading and cancellation controls for slower AI requests, structured error reporting with retry recovery, smooth edit-and-reassess navigation, and protection against losing drafted input across browser reloads or development server restarts.
+
+### Decision
+
+- Detect stale results by comparing a canonical snapshot of the current editor state, evidence metadata, and AI opt-in setting against the last inspected submission; display a warning banner with a direct re-inspection action and switch the primary submit label to `Re-inspect issue` until the draft matches or is re-inspected.
+- Add an explicit in-flight loading state distinguishing deterministic and AI-assisted runs, with cancellation via `AbortController` and monotonic request tracking to prevent out-of-order updates.
+- Display typed error panels separating network outages, structured API errors (including field details when provided), and invalid responses, offering retry and dismiss actions while preserving the current draft and prior valid report.
+- Add an `Edit draft` action in the report header and reduced-motion-aware focus and scroll transitions between the editor and report.
+- Persist the in-progress draft and evidence composer in tab-scoped `sessionStorage`, validated safely against shared schemas and cleared on `Reset draft`.
+
+### Rationale & Trade-offs
+
+Explicit stale-result warnings prevent users from acting on outdated findings after modifying a report. Preserving drafts in `sessionStorage` protects user input during accidental reloads or local development restarts without leaking state across new tabs.
+
+Trade-offs: previous inspection reports are intentionally not persisted across full page reloads so users always re-inspect against a live backend; automated component and end-to-end verification of these state transitions remains deferred to M6; two exploratory semantic gaps discovered during manual testing (text-versus-selected-location and text-versus-discipline/document mismatches) remain tracked for M6 without modifying the frozen M4 AI configuration.
+
+### Verification
+
+- Local quality gates, workspace builds, and backend regression tests: Passed.
+- Owner manual browser verification (stale banner and revert behavior, re-inspection, cancellation, backend outage recovery, edit-and-reassess focus, and reload draft persistence): Passed.
+- CI execution: Passed.
+
+---
+
 ## Pending Decisions
 
 - Deployment platform.
