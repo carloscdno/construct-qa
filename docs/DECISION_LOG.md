@@ -2450,6 +2450,44 @@ This decision does not establish production readiness or full compliance with th
 
 ---
 
+## ADR-033 — Design System and Frontend Foundation
+
+- Date: 2026-12-10
+- Status: Accepted
+- Milestone: M5.2
+
+### Context
+
+The M1 frontend remained a Vite placeholder with generic styling, unbundled typography, non-strict TypeScript configuration, and a misleading "Operational" label for backend health. Before building the Issue Inspector editor and inspection report (M5.3–M5.5), `@constructqa/web` required an intentional visual identity, centralized design tokens, accessible controls, and strict type safety.
+
+### Decision
+
+Adopt a Technical Editorial design system and minimal application shell in `@constructqa/web` using custom CSS tokens without introducing a UI framework, router, or global state library:
+
+- Establish brand identity as `ConstructQA` (no trailing period) with The Reference Point SVG symbol in both the header and `public/favicon.svg`, and remove unused Vite template assets (`icons.svg`, `hero.png`).
+- Bundle `Instrument Sans Variable` and `IBM Plex Mono` locally via Fontsource with `lucide-react` icons, avoiding external font network requests.
+- Centralize warm-paper palette, typography scale, spacing scale, square geometry, and `:focus-visible` tokens in `src/styles/tokens.css`, `typography.css`, and `global.css`.
+- Enforce WCAG 2.2 AA contrast discipline: reuse `#666B61` as `--color-border-strong` for interactive control boundaries (WCAG SC 1.4.11 >= 3:1), reserve `#B9BCB2` for decorative dividers, and restrict `#C24D28` to `#FAF9F5` surfaces, focus rings, symbol geometry, or white-text fills rather than small text on `#F2F0E9`.
+- Build an honest M5.2 shell (`Brand`, `AppHeader`, `SystemStatus`, `Issue Inspector` header, `Describe / Inspect / Review` foundation outline, and governance footer: `Experimental MVP`, `Advisory assessment`, `Human review required`) preserving the abortable `/api/health` client with discreet `API checking` / `API connected` / `API unavailable` status and manual retry.
+- Enable `strict`, `noUncheckedIndexedAccess`, and `forceConsistentCasingInFileNames` in `apps/web/tsconfig.app.json`.
+
+### Rationale & Trade-offs
+
+Custom CSS tokens and locally bundled fonts keep the bundle small, deterministic, and free of framework churn while matching the technical documentation aesthetic appropriate for construction QA. Separating API connectivity from full system health prevents misleading users when AI or downstream capabilities are unverified.
+
+Trade-offs: custom CSS requires explicit maintenance as UI complexity grows; no formal trademark similarity check or formal accessibility certification has been performed; automated frontend component and browser E2E tests are deferred to M6; `@fontsource/ibm-plex-mono` weight imports emit additional non-Latin font subsets into `dist/assets` (loaded lazily by browsers via `unicode-range`).
+
+### Verification
+
+- Implementation commit: `0c4547b`.
+- Local quality gates: Passed (ESLint 0 warnings, Prettier, strict workspace builds, test typecheck, API 1088 tests passing at 99.23% statements / 97.80% branches / 100% functions / 99.22% lines).
+- Shared contract tests: Passed (159 tests).
+- Production bundle audit (`apps/web/dist/`): Passed (bundled `.woff2` fonts present; zero external font URLs or Vite template assets).
+- Owner manual browser verification on `0c4547b`: Passed (brand and favicon rendering, local fonts with zero external requests in DevTools, API connected/unavailable/retry lifecycle, responsive layout at 320/768/1440 px, and keyboard focus navigation).
+- CI execution on `0c4547b`: Passed (reported by project owner).
+
+---
+
 ## Pending Decisions
 
 - Deployment platform.
