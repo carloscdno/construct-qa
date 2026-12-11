@@ -46,6 +46,13 @@ export default tseslint.config(
   },
 
   {
+    files: ["apps/web/tests/**/*.{ts,tsx}"],
+    languageOptions: {
+      globals: globals.browser,
+    },
+  },
+
+  {
     files: ["**/*.config.{js,ts,mjs}"],
     languageOptions: {
       globals: globals.node,
