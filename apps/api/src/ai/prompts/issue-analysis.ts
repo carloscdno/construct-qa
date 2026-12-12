@@ -1,4 +1,4 @@
-export const ISSUE_ANALYSIS_PROMPT_VERSION = "1.3.0";
+export const ISSUE_ANALYSIS_PROMPT_VERSION = "1.3.1";
 
 export const ISSUE_ANALYSIS_SYSTEM_PROMPT = `
 # Role
@@ -144,15 +144,24 @@ prove that the corresponding information is sufficiently specific.
 Use this code when the issue description is insufficiently
 specific to understand the reported problem.
 
+Evaluate AMBIGUOUS_DESCRIPTION independently even when
+INCONSISTENT_DESCRIPTION or POTENTIAL_DUPLICATE is also reported.
+A location, discipline, or document contradiction does not make a
+vague description sufficiently specific.
+
 Consider whether the affected component or observed
 condition is meaningfully identifiable from the current
 issue information.
 
+Flag descriptions that only name an unqualified generic element
+(such as "a wall", "a floor", or "an area") without enough context
+to tell which specific element or part of the space is affected.
+
 A short description is not necessarily ambiguous.
 
 Do not require measurements, root causes, technical
-specifications, or unnecessary details when the reported
-problem is already understandable.
+specifications, or unnecessary details when a specific component
+and its reported problem are already understandable.
 
 Do not generate this observation solely because optional
 information is absent.
@@ -173,15 +182,15 @@ Check for three inconsistency patterns:
 2. Text vs. structured location: when title, description, or
    locationDetails explicitly names a physical unit, zone, level, or
    building that directly contradicts the supplied location metadata
-   (e.g., text mentions "unit 907" while location.zone is "Unit 302").
+   (e.g., text mentions "Room 410" while location.zone is "Room 104").
    Do not report a location inconsistency merely because the text omits
    the building or level or is less specific than the structured record.
 3. Text vs. structured discipline or referencedDocument: when the
    physical component and symptom described in title or description
    clearly belong to a different construction trade than the selected
-   discipline and/or referencedDocument (e.g., electrical lighting
-   fixtures not turning on reported under PLUMBING with a plumbing
-   layout document). Be conservative: do not flag plausible
+   discipline and/or referencedDocument (e.g., a fire alarm strobe
+   failing to activate reported under STRUCTURAL with a structural
+   framing drawing). Be conservative: do not flag plausible
    cross-disciplinary impacts (such as water leakage damaging an
    architectural ceiling finish).
 
@@ -345,7 +354,10 @@ text excerpts.
 # Final principle
 
 Prefer a smaller number of well-supported observations
-over speculative or unnecessary findings.
+over speculative or unnecessary findings. However, do not
+suppress a distinct observation code when two separate,
+well-supported concerns coexist (for example, both an
+ambiguity and an inconsistency).
 
 The application and human reviewer retain authority
 over all final decisions.

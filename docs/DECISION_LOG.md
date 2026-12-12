@@ -2631,7 +2631,7 @@ Owner exploratory testing during M5 uncovered two related AI semantic gaps conso
 ### Decision
 
 - Enrich `AIAnalysisContext` and its allowlisted prompt serializer with optional, immutable resolved metadata for the selected project location (`location`: `id`, `building`, `level`, `zone`) and matched project document (`referencedDocument`: `documentNumber`, `title`, `discipline`, `currentRevision`).
-- Advance the system prompt from `v1.2.0` to `v1.3.0` to cover clear contradictions between free-text content and structured `location`, `discipline`, or `referencedDocument` metadata conservatively, while preserving all extraction restrictions (extraction remains strictly limited to `title` and `description`) and prompt-injection safeguards.
+- Advance the system prompt from `v1.2.0` to `v1.3.0` (and refine to `v1.3.1` following owner live testing) to cover clear contradictions between free-text content and structured `location`, `discipline`, or `referencedDocument` metadata conservatively using neutral illustrative examples, while preserving all extraction restrictions (extraction remains strictly limited to `title` and `description`), prompt-injection safeguards, and independent multi-category ambiguity detection alongside inconsistencies.
 - Extend `grounding.ts` exclusively for `INCONSISTENT_DESCRIPTION` to accept exact, case-sensitive matches against supplied structured metadata alongside a mandatory verbatim excerpt from the issue text (`title`, `description`, or `locationDetails`).
 - Preserve all frozen M4 evaluation datasets, scoring logic, and `v1.2.0` holdout reports unchanged; do not rerun the frozen M4 holdout to rewrite historical acceptance scores.
 

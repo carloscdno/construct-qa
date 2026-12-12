@@ -314,15 +314,23 @@ describe("buildAnalysisPrompt", () => {
     });
   });
 
-  describe("prompt v1.3.0 regression requirements", () => {
-    it("should expose version 1.3.0", () => {
-      expect(build().version).toBe("1.3.0");
+  describe("prompt v1.3.1 regression requirements", () => {
+    it("should expose version 1.3.1", () => {
+      expect(build().version).toBe("1.3.1");
     });
 
     it.each([
       [
         "exclude structured metadata from extraction",
         "Also never extract from resolved structured metadata fields such as location or referencedDocument.",
+      ],
+      [
+        "independent ambiguity evaluation alongside inconsistency or duplicate",
+        "Evaluate AMBIGUOUS_DESCRIPTION independently even when INCONSISTENT_DESCRIPTION or POTENTIAL_DUPLICATE is also reported.",
+      ],
+      [
+        "unqualified generic element ambiguity guidance",
+        "Flag descriptions that only name an unqualified generic element",
       ],
       [
         "text vs structured location inconsistency (DEF-001)",
@@ -336,7 +344,11 @@ describe("buildAnalysisPrompt", () => {
         "structured metadata evidence anchoring",
         "For INCONSISTENT_DESCRIPTION involving structured metadata, include at least one verbatim excerpt from title, description, or locationDetails",
       ],
-    ])("should enforce v1.3.0 requirement for %s", (_name, requirement) => {
+      [
+        "avoid suppressing coexisting distinct concerns",
+        "do not suppress a distinct observation code when two separate, well-supported concerns coexist",
+      ],
+    ])("should enforce v1.3.1 requirement for %s", (_name, requirement) => {
       const system = getMessage(build(), "system").replace(/\s+/g, " ");
 
       expect(system).toContain(requirement);
