@@ -445,4 +445,61 @@ describe("App integration flows", () => {
       screen.queryByText("Unexpected API response"),
     ).not.toBeInTheDocument();
   });
+
+  it("shows Demo access code input only when AI is enabled, sends it in header without persisting to sessionStorage, and clears it on Reset draft", async () => {
+    const user = userEvent.setup();
+    let capturedHeaders: Record<string, string> | undefined;
+
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = typeof input === "string" ? input : input.toString();
+
+      if (url === "/api/health") {
+        return makeJsonResponse({ status: "ok", service: "constructqa-api" });
+      }
+
+      if (url === "/api/context") {
+        return makeJsonResponse(MOCK_CONTEXT);
+      }
+
+      if (url.startsWith("/api/assessments")) {
+        capturedHeaders = init?.headers as Record<string, string> | undefined;
+        return makeJsonResponse(makeIncompleteResult("asm-demo-code"));
+      }
+
+      throw new Error(`Unexpected fetch URL: ${url}`);
+    });
+
+    render(<App />);
+    await screen.findByText("API connected");
+
+    // Demo access code field is hidden while AI toggle is off.
+    expect(
+      screen.queryByLabelText(/demo access code/i),
+    ).not.toBeInTheDocument();
+
+    await user.type(screen.getByLabelText("Title"), "Check demo header");
+    await user.click(screen.getByLabelText(/include ai-assisted analysis/i));
+
+    const codeInput = screen.getByLabelText(/demo access code/i);
+    expect(codeInput).toHaveAttribute("type", "password");
+
+    await user.type(codeInput, "ephemeral-test-code");
+
+    // Verify demo code is NEVER persisted to sessionStorage.
+    const storedRaw =
+      window.sessionStorage.getItem("constructqa:issue-editor-draft:v1") ?? "";
+    expect(storedRaw).not.toContain("ephemeral-test-code");
+
+    await user.click(screen.getByRole("button", { name: "Inspect issue" }));
+    await screen.findByRole("heading", { name: "Incomplete" });
+
+    expect(capturedHeaders?.["X-ConstructQA-Demo-Code"]).toBe(
+      "ephemeral-test-code",
+    );
+
+    // Reset draft clears the in-memory code as well.
+    await user.click(screen.getByRole("button", { name: "Reset draft" }));
+    await user.click(screen.getByLabelText(/include ai-assisted analysis/i));
+    expect(screen.getByLabelText(/demo access code/i)).toHaveValue("");
+  });
 });

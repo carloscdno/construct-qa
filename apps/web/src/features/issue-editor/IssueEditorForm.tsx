@@ -46,6 +46,8 @@ interface IssueEditorFormProps {
     value: IssueEditorState[K],
   ) => void;
   onToggleAI: (enabled: boolean) => void;
+  demoAccessCode: string;
+  onDemoAccessCodeChange: (value: string) => void;
   evidenceComposer: EvidenceComposerState;
   evidenceComposerErrors: EvidenceComposerErrors;
   evidenceFeedback: string | null;
@@ -73,6 +75,8 @@ export function IssueEditorForm({
   onProjectChange,
   onFieldChange,
   onToggleAI,
+  demoAccessCode,
+  onDemoAccessCodeChange,
   evidenceComposer,
   evidenceComposerErrors,
   evidenceFeedback,
@@ -378,6 +382,27 @@ export function IssueEditorForm({
             Disabled by default. Deterministic rules always run first; AI
             observations are advisory warnings and never approve issues.
           </p>
+          {state.enableAI && (
+            <div className="form-field demo-code-field">
+              <label htmlFor="issue-demo-access-code">
+                Demo access code (optional)
+              </label>
+              <input
+                id="issue-demo-access-code"
+                type="password"
+                autoComplete="off"
+                spellCheck={false}
+                value={demoAccessCode}
+                maxLength={128}
+                placeholder="Required when live AI is access-restricted"
+                onChange={(event) => onDemoAccessCodeChange(event.target.value)}
+              />
+              <p className="field-hint">
+                Kept in memory for this session only and never stored in browser
+                storage.
+              </p>
+            </div>
+          )}
         </div>
 
         <div className="editor-actions-block">

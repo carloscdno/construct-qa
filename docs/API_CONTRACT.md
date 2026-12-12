@@ -225,14 +225,15 @@ and AI analysis status when presenting results.
 
 ## HTTP Status Codes
 
-| HTTP status | Meaning                                                        |
-| ----------- | -------------------------------------------------------------- |
-| 200         | Assessment successfully produced.                              |
-| 400         | Invalid request structure, query parameters or malformed JSON. |
-| 404         | Requested route or method is unavailable.                      |
-| 413         | Request body exceeds the configured limit.                     |
-| 415         | Unsupported request content type.                              |
-| 500         | Unexpected application failure.                                |
+| HTTP status | Meaning                                                         |
+| ----------- | --------------------------------------------------------------- |
+| 200         | Assessment successfully produced.                               |
+| 400         | Invalid request structure, query parameters or malformed JSON.  |
+| 404         | Requested route or method is unavailable.                       |
+| 413         | Request body exceeds the configured limit.                      |
+| 415         | Unsupported request content type.                               |
+| 429         | General per-IP assessment rate limit exceeded (`RATE_LIMITED`). |
+| 500         | Unexpected application failure.                                 |
 
 Provider failure does not automatically produce
 an HTTP error when a deterministic assessment
@@ -281,24 +282,25 @@ Provider credentials remain server-side.
 
 A configured provider is reused across requests.
 
-## Security Boundaries
+## Security Boundaries & Public Demo Safeguards
 
-- AI analysis is explicitly opt-in.
-- Request body size is limited.
-- Query parameters and request bodies are validated.
-- AI provider output is validated before acceptance.
+- AI analysis is explicitly opt-in (`enableAI=true`).
+- Request body size is limited (`64 KiB`).
+- Query parameters and request bodies are validated against strict Zod schemas.
+- AI provider output is validated (schema + literal grounding) before acceptance.
 - Raw provider error messages are not exposed.
 - Historical AI context remains project-scoped.
 - Provider configuration cannot be overridden by clients.
+- General `POST /api/assessments` traffic is protected by a bounded in-memory per-IP rate limiter (`API_RATE_LIMIT_MAX=60` per `60000 ms` by default), returning HTTP `429` (`RATE_LIMITED`) with `Retry-After`.
+- When live AI is restricted via `AI_REQUIRE_DEMO_CODE=true` and/or `AI_DEMO_ACCESS_CODE`, clients must supply the server-side code in header `x-constructqa-demo-code` (validated with constant-time digest comparison and redacted from server logs). Missing or invalid codes preserve deterministic findings and return `aiAnalysis.status = "SKIPPED"` with an actionable reason.
+- Live AI requests are additionally guarded by configurable per-instance in-memory limits (`AI_IP_RATE_LIMIT_MAX=5` per 15 min, `AI_GLOBAL_CALL_LIMIT=20` per 24 h, `AI_GLOBAL_TOKEN_LIMIT=200000`, `AI_UNKNOWN_USAGE_RESERVATION=15000`, `AI_MAX_CONCURRENT_CALLS=5`). Admission and budget reservation are performed atomically before dispatching physical provider calls:
+  - **Estimated reservations** (`AI_UNKNOWN_USAGE_RESERVATION`) are committed synchronously before dispatch to prevent concurrent bursts from bypassing the soft token budget.
+  - **Measured consumption** (`inputTokens + outputTokens` returned by the provider) reconciles the reservation once the physical call settles.
+  - **Soft token limits & unmeasured usage:** if a call fails, is cancelled after dispatch, or omits usage metadata, the reservation is retained (never automatically refunded), and the physical concurrency slot is held until the underlying provider operation settles.
+- `TRUST_PROXY` defaults to `false` (fail-safe) so spoofed `X-Forwarded-For` headers are ignored unless explicitly enabled to match a verified reverse-proxy topology.
+- In-memory counters live per process instance and reset on restart; they are operational safeguards for an experimental demo, not guaranteed persistent monetary billing caps. External provider billing/quota caps remain mandatory.
 
-Project-scoped context is not an authorization
-mechanism.
-
-Authentication, authorization and consumption
-controls are not implemented in this milestone.
-
-The API must not be exposed publicly with
-unrestricted access to paid AI execution.
+Project-scoped context is not an authorization mechanism, and no user accounts or role frameworks are included in the MVP.
 
 ## Verification
 

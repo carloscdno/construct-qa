@@ -1,0 +1,45 @@
+# Version control and editor files
+.git
+.github
+.vscode
+.idea
+*.log
+
+# Secret and local environment files
+.env
+.env.*
+**/.env
+**/.env.*
+
+# Dependencies and local build/test artifacts
+node_modules
+**/node_modules
+dist
+**/dist
+coverage
+**/coverage
+playwright-report
+**/playwright-report
+test-results
+**/test-results
+.playwright
+*.tsbuildinfo
+
+# Evaluation artifacts, documentation, and local agent instructions
+artifacts
+docs
+AGENTS.md
+GEMINI.md
+
+# Exclude E2E test sources while keeping manifest for workspace lockfile resolution
+e2e/**
+!e2e/package.json
+
+# Exclude unit/integration test sources from build context
+apps/api/tests
+apps/api/scripts/evaluate.ts
+apps/api/scripts/ai-smoke.ts
+apps/api/scripts/hybrid-smoke.ts
+apps/api/scripts/api-smoke.ts
+apps/web/tests
+packages/shared/tests

@@ -6,6 +6,11 @@ import {
 } from "@constructqa/shared";
 import type { AIProvider } from "../ai/types.js";
 import { createApiError } from "../errors/response.js";
+import {
+  DEMO_ACCESS_CODE_HEADER,
+  type AISafeguardController,
+} from "../security/ai-safeguards.js";
+import type { InMemoryRateLimiter } from "../security/rate-limiter.js";
 import type { assessIssue } from "../validation/engine.js";
 import type { assessIssueHybrid } from "../validation/hybrid-engine.js";
 
@@ -14,6 +19,8 @@ interface AssessmentRouteOptions {
   assessmentEngine: typeof assessIssue;
   hybridAssessmentEngine: typeof assessIssueHybrid;
   aiProvider?: AIProvider;
+  apiRateLimiter?: InMemoryRateLimiter;
+  aiSafeguards?: AISafeguardController;
 }
 
 export function registerAssessmentRoutes(
@@ -21,6 +28,22 @@ export function registerAssessmentRoutes(
   options: AssessmentRouteOptions,
 ): void {
   app.post("/api/assessments", async (request, reply) => {
+    if (options.apiRateLimiter) {
+      const rateLimit = options.apiRateLimiter.consume(request.ip);
+
+      if (!rateLimit.allowed) {
+        return reply
+          .header("Retry-After", String(rateLimit.retryAfterSeconds))
+          .code(429)
+          .send(
+            createApiError(
+              "RATE_LIMITED",
+              "Too many assessment requests. Please retry later.",
+            ),
+          );
+      }
+    }
+
     const contentType = request.headers["content-type"]
       ?.split(";")[0]
       ?.trim()
@@ -78,11 +101,34 @@ export function registerAssessmentRoutes(
       return reply.code(200).send(result);
     }
 
-    const result = await options.hybridAssessmentEngine(context, {
-      enableAI: true,
-      provider: options.aiProvider,
-    });
+    const rawDemoCode = request.headers[DEMO_ACCESS_CODE_HEADER];
+    const demoAccessCode =
+      typeof rawDemoCode === "string" ? rawDemoCode : undefined;
 
-    return reply.code(200).send(result);
+    const abortController = new AbortController();
+    const handleClientClose = () => {
+      if (!reply.raw.writableEnded) {
+        abortController.abort();
+      }
+    };
+
+    reply.raw.on("close", handleClientClose);
+
+    try {
+      const result = await options.hybridAssessmentEngine(context, {
+        enableAI: true,
+        provider: options.aiProvider,
+        signal: abortController.signal,
+        aiSafeguards: options.aiSafeguards,
+        safeguardInput: {
+          ip: request.ip,
+          demoAccessCode,
+        },
+      });
+
+      return reply.code(200).send(result);
+    } finally {
+      reply.raw.off("close", handleClientClose);
+    }
   });
 }

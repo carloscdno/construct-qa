@@ -500,6 +500,13 @@
   gap: var(--space-8);
 }
 
+.demo-code-field {
+  margin-top: var(--space-8);
+  padding-top: var(--space-12);
+  border-top: 1px solid var(--color-border);
+  max-width: 26rem;
+}
+
 .checkbox-label {
   display: inline-flex;
   align-items: flex-start;

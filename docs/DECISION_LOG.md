@@ -2681,6 +2681,37 @@ Trade-offs: automated `axe-core` and Playwright cross-browser checks do not guar
 
 ---
 
+## ADR-040 — Single-Service Portable Docker Packaging and Public Demo AI Safeguards
+
+- Date: 2026-12-12
+- Status: Accepted
+- Milestone: M7.1
+
+### Context
+
+Preparing ConstructQA for a public portfolio demo requires serving both the API and compiled React application without platform-specific coupling, protecting public deterministic endpoints against basic abuse, and strictly restricting live Gemini execution so no unrestricted public AI endpoint exists. Hosting provider selection remains pending until current pricing and operational constraints are evaluated, and introducing Redis or a database is not justified for an experimental MVP.
+
+### Decision
+
+- Adopt single-service same-origin hosting where Fastify serves `/api/*` alongside the compiled frontend bundle (`apps/web/dist`) via `@fastify/static` when `STATIC_WEB_DIR` is configured, with configurable `HOST`, `PORT`, and fail-safe `TRUST_PROXY=false` defaults. Unknown `/api/*` routes continue returning JSON `404` responses, missing static assets return `404` rather than SPA HTML fallback, and non-asset `GET` navigation routes serve `index.html`.
+- Package the application in a portable non-root multi-stage Node 24 Docker image with fail-safe production defaults (`AI_PROVIDER=none`, `AI_REQUIRE_DEMO_CODE=true`, `TRUST_PROXY=false`) and a strict `.dockerignore` excluding secrets, Git history, evaluation artifacts, test sources, and local handoff documents.
+- Protect `POST /api/assessments` with a bounded in-memory per-IP rate limiter (`429 RATE_LIMITED` with `Retry-After`) that prunes expired entries and fails closed at maximum entry capacity without evicting active rate-limited keys.
+- Restrict live AI analysis (`enableAI=true`) using a server-side demo access code (`x-constructqa-demo-code` verified with constant-time SHA-256 digest comparison, redacted from logs, fail-closed when required without a configured code, and entered in memory only on the frontend without browser storage persistence), combined with configurable per-IP, global call, soft token budget, and physical concurrency limits.
+- Enforce atomic synchronous admission and budget reservation before dispatching physical provider calls, reconcile reservations against measured token usage upon settlement, account for every physical provider call including retries, hold physical concurrency slots until underlying provider promises settle (preventing client cancellation bypass), and retain unmeasured reservations without automatic refunds. Whenever AI access or limits block execution, preserve deterministic findings and return `AI SKIPPED` with an actionable reason.
+
+### Rationale & Trade-offs
+
+Single-service same-origin Docker packaging eliminates CORS complexity and keeps hosting portable across providers. Returning `AI SKIPPED` on safeguard rejections preserves full deterministic utility for public reviewers while protecting external Gemini quota. Atomic synchronous reservations prevent concurrent burst bypass without introducing distributed infrastructure.
+
+Trade-offs: in-memory counters reset on container restart and do not coordinate across horizontal replicas, so they are operational demo safeguards rather than guaranteed persistent billing limits; external provider spending caps remain mandatory. Misconfiguring `TRUST_PROXY` relative to an unverified proxy topology can weaken per-IP enforcement, and strict fail-closed capacity limits under extreme IP flooding can temporarily affect new visitors.
+
+### Verification
+
+- Shared error contract tests (`RATE_LIMITED`), frontend in-memory demo code tests (verifying zero `sessionStorage` persistence), backend unit/concurrency/cancellation/proxy/static-serving integration tests, strict builds, typecheck, ESLint, Prettier, and Playwright E2E smoke: Passed.
+- Production Docker build and runtime smoke verification by project owner (non-root `node` execution, frontend and asset serving, API health, deterministic assessment, AI-disabled `SKIPPED` fallback, JSON `404` on unknown API routes, and non-HTML `404` on missing static assets — also catching and fixing `zod` as a runtime dependency of `@constructqa/shared`): Passed.
+
+---
+
 ## Pending Decisions
 
 - Deployment platform.

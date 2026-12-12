@@ -87,6 +87,7 @@ function App() {
   const [evidenceComposerErrors, setEvidenceComposerErrors] =
     useState<EvidenceComposerErrors>(EMPTY_COMPOSER_ERRORS);
   const [evidenceFeedback, setEvidenceFeedback] = useState<string | null>(null);
+  const [demoAccessCode, setDemoAccessCode] = useState("");
 
   const [assessmentRecord, setAssessmentRecord] =
     useState<AssessmentRecord | null>(null);
@@ -200,8 +201,11 @@ function App() {
   }, [contextData, editorState.projectId]);
 
   const currentComparisonKey = useMemo(
-    () => serializeEditorComparisonKey(editorState),
-    [editorState],
+    () =>
+      `${serializeEditorComparisonKey(editorState)}|${
+        editorState.enableAI ? demoAccessCode.trim() : ""
+      }`,
+    [editorState, demoAccessCode],
   );
 
   const isResultStale = useMemo(() => {
@@ -292,6 +296,11 @@ function App() {
       ...previous,
       enableAI: enabled,
     }));
+  }
+
+  function handleDemoAccessCodeChange(value: string) {
+    setCancelNotice(null);
+    setDemoAccessCode(value);
   }
 
   function handleEvidenceComposerChange(
@@ -399,8 +408,9 @@ function App() {
     }
 
     const draft = buildIssueDraft(editorState);
-    const submittedKey = serializeEditorComparisonKey(editorState);
+    const submittedKey = currentComparisonKey;
     const enableAI = editorState.enableAI;
+    const accessCodeForRequest = enableAI ? demoAccessCode : undefined;
 
     submitControllerRef.current?.abort();
     const controller = new AbortController();
@@ -417,6 +427,7 @@ function App() {
     try {
       const result = await assessIssueDraft(draft, {
         enableAI,
+        demoAccessCode: accessCodeForRequest,
         signal: controller.signal,
       });
 
@@ -527,6 +538,7 @@ function App() {
     setEvidenceComposer(createInitialEvidenceComposer());
     setEvidenceComposerErrors(EMPTY_COMPOSER_ERRORS);
     setEvidenceFeedback(null);
+    setDemoAccessCode("");
     setAssessmentRecord(null);
   }
 
@@ -586,6 +598,8 @@ function App() {
                 onProjectChange={handleProjectChange}
                 onFieldChange={handleFieldChange}
                 onToggleAI={handleToggleAI}
+                demoAccessCode={demoAccessCode}
+                onDemoAccessCodeChange={handleDemoAccessCodeChange}
                 evidenceComposer={evidenceComposer}
                 evidenceComposerErrors={evidenceComposerErrors}
                 evidenceFeedback={evidenceFeedback}

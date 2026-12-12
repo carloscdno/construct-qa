@@ -5,6 +5,7 @@ export const ApiErrorCodeSchema = z.enum([
   "MALFORMED_JSON",
   "PAYLOAD_TOO_LARGE",
   "UNSUPPORTED_MEDIA_TYPE",
+  "RATE_LIMITED",
   "NOT_FOUND",
   "INTERNAL_ERROR",
 ]);

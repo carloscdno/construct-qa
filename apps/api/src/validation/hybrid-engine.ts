@@ -6,6 +6,10 @@ import {
 import type { AIProvider, AIProviderResult } from "../ai/types.js";
 import { buildAIContext } from "../ai/context.js";
 import { validateAIOutput } from "../ai/validation/output-validator.js";
+import type {
+  AISafeguardAdmissionInput,
+  AISafeguardController,
+} from "../security/ai-safeguards.js";
 import { assessIssue } from "./engine.js";
 import type { ValidationContext } from "./types.js";
 
@@ -14,6 +18,8 @@ export interface HybridAssessmentOptions {
   provider?: AIProvider;
   maxCandidates?: number;
   signal?: AbortSignal;
+  aiSafeguards?: AISafeguardController;
+  safeguardInput?: AISafeguardAdmissionInput;
   assessmentDependencies?: Parameters<typeof assessIssue>[1];
 }
 
@@ -79,10 +85,25 @@ export async function assessIssueHybrid(
     return failedAnalysis(deterministicResult, "AI analysis was cancelled.");
   }
 
+  let activeProvider: AIProvider = options.provider;
+
+  if (options.aiSafeguards && options.safeguardInput) {
+    const admission = options.aiSafeguards.admitRequest(options.safeguardInput);
+
+    if (!admission.allowed) {
+      return skippedAnalysis(deterministicResult, admission.reason);
+    }
+
+    activeProvider = options.aiSafeguards.wrapPhysicalProvider(
+      options.provider,
+      admission.initialLease,
+    );
+  }
+
   let providerResult: AIProviderResult;
 
   try {
-    providerResult = await options.provider.analyze({
+    providerResult = await activeProvider.analyze({
       context: contextResult.context,
       signal: options.signal,
     });

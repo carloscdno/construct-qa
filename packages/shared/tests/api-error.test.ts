@@ -30,6 +30,17 @@ describe("ApiErrorResponseSchema", () => {
     ).toBe(true);
   });
 
+  it("should accept RATE_LIMITED error code without details", () => {
+    expect(
+      ApiErrorResponseSchema.safeParse({
+        error: {
+          code: "RATE_LIMITED",
+          message: "Too many assessment requests. Please retry later.",
+        },
+      }).success,
+    ).toBe(true);
+  });
+
   it("should reject an unsupported error code", () => {
     expect(
       ApiErrorResponseSchema.safeParse({

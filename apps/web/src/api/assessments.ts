@@ -30,6 +30,7 @@ export class AssessmentApiError extends Error {
 
 export interface AssessIssueOptions {
   enableAI: boolean;
+  demoAccessCode?: string;
   signal?: AbortSignal;
 }
 
@@ -38,11 +39,18 @@ export async function assessIssueDraft(
   options: AssessIssueOptions,
 ): Promise<ValidationResult> {
   const query = options.enableAI ? "true" : "false";
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  };
+  const trimmedCode = options.demoAccessCode?.trim();
+
+  if (options.enableAI && trimmedCode) {
+    headers["X-ConstructQA-Demo-Code"] = trimmedCode;
+  }
+
   const response = await fetch(`/api/assessments?enableAI=${query}`, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
+    headers,
     body: JSON.stringify(draft),
     signal: options.signal,
   });
