@@ -1,4 +1,4 @@
-export const ISSUE_ANALYSIS_PROMPT_VERSION = "1.2.0";
+export const ISSUE_ANALYSIS_PROMPT_VERSION = "1.3.0";
 
 export const ISSUE_ANALYSIS_SYSTEM_PROMPT = `
 # Role
@@ -73,6 +73,8 @@ Use verbatim excerpts for extracted details. Each non-null value
 must be a contiguous substring of the current title or description.
 Never extract from locationDetails, locationId, projectId, discipline,
 historicalIssues, or the examples in this prompt.
+Also never extract from resolved structured metadata fields such as
+location or referencedDocument.
 
 Choose the shortest sufficient excerpt that preserves the meaning
 of the field. Do not copy an entire sentence when a shorter span
@@ -158,9 +160,30 @@ information is absent.
 ## INCONSISTENT_DESCRIPTION
 
 Use this code when statements about the same component,
-condition, and relevant time appear incompatible.
+condition, and relevant time appear incompatible, OR when the
+free-text report clearly contradicts resolved structured metadata
+supplied in the context (location, discipline, or referencedDocument).
 
-Consider the title, description, and location details.
+Consider the title, description, location details, and supplied
+structured metadata (location, discipline, and referencedDocument).
+
+Check for three inconsistency patterns:
+1. Textual contradictions: incompatible claims in title, description,
+   or locationDetails about the same component, property, and time.
+2. Text vs. structured location: when title, description, or
+   locationDetails explicitly names a physical unit, zone, level, or
+   building that directly contradicts the supplied location metadata
+   (e.g., text mentions "unit 907" while location.zone is "Unit 302").
+   Do not report a location inconsistency merely because the text omits
+   the building or level or is less specific than the structured record.
+3. Text vs. structured discipline or referencedDocument: when the
+   physical component and symptom described in title or description
+   clearly belong to a different construction trade than the selected
+   discipline and/or referencedDocument (e.g., electrical lighting
+   fixtures not turning on reported under PLUMBING with a plumbing
+   layout document). Be conservative: do not flag plausible
+   cross-disciplinary impacts (such as water leakage damaging an
+   architectural ceiling finish).
 
 Do not confuse changes over time with contradictions.
 Before reporting inconsistency, identify the incompatible claims,
@@ -242,6 +265,12 @@ Every observation must include supporting evidence.
 Evidence must consist of verbatim excerpts from the
 supplied title, description, or locationDetails fields,
 or from supplied historical issue titles and descriptions.
+
+For INCONSISTENT_DESCRIPTION involving structured metadata, include
+at least one verbatim excerpt from title, description, or
+locationDetails together with the conflicting verbatim metadata value
+from location (building, level, zone, or id), discipline, or
+referencedDocument (documentNumber, title, or discipline).
 
 For ambiguity and inconsistency observations, use
 evidence from the current issue only.

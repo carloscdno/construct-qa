@@ -1,8 +1,18 @@
-import type { ConstructionIssue, Discipline } from "@constructqa/shared";
+import type {
+  ConstructionIssue,
+  Discipline,
+  ProjectDocument,
+  ProjectLocation,
+} from "@constructqa/shared";
 import type { ValidationContext } from "../validation/types.js";
 import { validateCompleteness } from "../validation/rules/completeness.js";
 import { validateReferences } from "../validation/rules/references.js";
-import type { AIContextBuildResult, AIHistoricalIssue } from "./types.js";
+import type {
+  AIContextBuildResult,
+  AIHistoricalIssue,
+  AIResolvedDocument,
+  AIResolvedLocation,
+} from "./types.js";
 
 const DEFAULT_MAX_CANDIDATES = 10;
 const MAX_ALLOWED_CANDIDATES = 20;
@@ -100,6 +110,55 @@ function selectHistoricalIssues(
     .map(({ issue }) => toAIHistoricalIssue(issue));
 }
 
+function resolveLocation(
+  locations: readonly ProjectLocation[],
+  projectId: string,
+  locationId: string,
+): AIResolvedLocation | undefined {
+  const match = locations.find(
+    (location) =>
+      location.projectId === projectId && location.id === locationId,
+  );
+
+  if (!match) {
+    return undefined;
+  }
+
+  return {
+    id: match.id,
+    building: match.building,
+    level: match.level,
+    ...(match.zone ? { zone: match.zone } : {}),
+  };
+}
+
+function resolveReferencedDocument(
+  documents: readonly ProjectDocument[],
+  projectId: string,
+  documentNumber?: string,
+): AIResolvedDocument | undefined {
+  if (!documentNumber) {
+    return undefined;
+  }
+
+  const match = documents.find(
+    (document) =>
+      document.projectId === projectId &&
+      document.documentNumber === documentNumber,
+  );
+
+  if (!match) {
+    return undefined;
+  }
+
+  return {
+    documentNumber: match.documentNumber,
+    title: match.title,
+    discipline: match.discipline,
+    currentRevision: match.currentRevision,
+  };
+}
+
 export function buildAIContext(
   context: ValidationContext,
   maxCandidates = DEFAULT_MAX_CANDIDATES,
@@ -122,6 +181,7 @@ export function buildAIContext(
     discipline,
     locationId,
     locationDetails,
+    documentReference,
   } = context.draft;
 
   if (!projectId || !title || !description || !discipline || !locationId) {
@@ -130,6 +190,18 @@ export function buildAIContext(
       reason: "Required issue context is missing.",
     };
   }
+
+  const location = resolveLocation(
+    context.dataset.locations,
+    projectId,
+    locationId,
+  );
+
+  const referencedDocument = resolveReferencedDocument(
+    context.dataset.documents,
+    projectId,
+    documentReference?.documentNumber,
+  );
 
   const historicalIssues = selectHistoricalIssues(
     context.dataset.issues,
@@ -149,7 +221,9 @@ export function buildAIContext(
       description,
       discipline,
       locationId,
+      ...(location ? { location } : {}),
       ...(locationDetails ? { locationDetails } : {}),
+      ...(referencedDocument ? { referencedDocument } : {}),
       historicalIssues,
     },
   };

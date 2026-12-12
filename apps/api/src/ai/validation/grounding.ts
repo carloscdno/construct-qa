@@ -14,6 +14,32 @@ function getCurrentIssueSources(context: AIAnalysisContext): string[] {
   ];
 }
 
+function getStructuredConsistencySources(context: AIAnalysisContext): string[] {
+  const sources: string[] = [context.discipline];
+
+  if (context.location) {
+    sources.push(
+      context.location.id,
+      context.location.building,
+      context.location.level,
+    );
+
+    if (context.location.zone) {
+      sources.push(context.location.zone);
+    }
+  }
+
+  if (context.referencedDocument) {
+    sources.push(
+      context.referencedDocument.documentNumber,
+      context.referencedDocument.title,
+      context.referencedDocument.discipline,
+    );
+  }
+
+  return sources;
+}
+
 function getHistoricalIssueSources(issue: AIHistoricalIssue): string[] {
   return [issue.title, issue.description];
 }
@@ -46,10 +72,29 @@ function validateCurrentIssueEvidence(
   observationIndex: number,
 ): AIOutputViolation[] {
   const violations: AIOutputViolation[] = [];
-  const sources = getCurrentIssueSources(context);
+  const textSources = getCurrentIssueSources(context);
+  const allowedSources =
+    observation.code === "INCONSISTENT_DESCRIPTION"
+      ? [...textSources, ...getStructuredConsistencySources(context)]
+      : textSources;
+
+  if (observation.code === "INCONSISTENT_DESCRIPTION") {
+    const hasTextEvidence = observation.evidence.some((excerpt) =>
+      containsExcerpt(excerpt, textSources),
+    );
+
+    if (!hasTextEvidence) {
+      violations.push({
+        code: "MISSING_CURRENT_ISSUE_EVIDENCE",
+        path: `observations.${observationIndex}.evidence`,
+        message:
+          "The inconsistency observation must include evidence from the issue text.",
+      });
+    }
+  }
 
   observation.evidence.forEach((excerpt, index) => {
-    if (!containsExcerpt(excerpt, sources)) {
+    if (!containsExcerpt(excerpt, allowedSources)) {
       violations.push({
         code: "UNGROUNDED_EVIDENCE",
         path: `observations.${observationIndex}.evidence.${index}`,

@@ -2618,6 +2618,37 @@ Trade-offs: formal WCAG certification is not claimed; cross-browser, axe-core, a
 
 ---
 
+## ADR-038 — Structured Metadata Context Enrichment and Prompt v1.3.0 (GitHub Issue #2)
+
+- Date: 2026-12-11
+- Status: Accepted
+- Milestone: M6.5
+
+### Context
+
+Owner exploratory testing during M5 uncovered two related AI semantic gaps consolidated under GitHub Issue #2 (`DEF-001` and `DEF-002`): free-text issue descriptions naming a conflicting physical unit (`unit 907`) against a selected structured location (`LOC-002` / `Unit 302`) and electrical symptoms (`Light fixtures are not turning on`) paired with `PLUMBING` discipline and plumbing layout `PL-103` were not flagged as inconsistencies. Root cause analysis confirmed that `AIAnalysisContext` omitted resolved location and referenced document metadata, prompt `v1.2.0` limited inconsistency checks to textual fields, and `grounding.ts` did not authorize structured metadata values as supporting evidence for inconsistencies.
+
+### Decision
+
+- Enrich `AIAnalysisContext` and its allowlisted prompt serializer with optional, immutable resolved metadata for the selected project location (`location`: `id`, `building`, `level`, `zone`) and matched project document (`referencedDocument`: `documentNumber`, `title`, `discipline`, `currentRevision`).
+- Advance the system prompt from `v1.2.0` to `v1.3.0` to cover clear contradictions between free-text content and structured `location`, `discipline`, or `referencedDocument` metadata conservatively, while preserving all extraction restrictions (extraction remains strictly limited to `title` and `description`) and prompt-injection safeguards.
+- Extend `grounding.ts` exclusively for `INCONSISTENT_DESCRIPTION` to accept exact, case-sensitive matches against supplied structured metadata alongside a mandatory verbatim excerpt from the issue text (`title`, `description`, or `locationDetails`).
+- Preserve all frozen M4 evaluation datasets, scoring logic, and `v1.2.0` holdout reports unchanged; do not rerun the frozen M4 holdout to rewrite historical acceptance scores.
+
+### Rationale & Trade-offs
+
+Resolving both exploratory defects through a single cohesive context, prompt, and grounding update addresses their shared architectural root cause without fragmenting prompt versions or introducing new deterministic heuristics over unstructured text.
+
+Trade-offs: because the frozen M4 holdout remains bound to `v1.2.0`, `v1.3.0` does not claim new holdout benchmark metrics; probabilistic LLM recall on cross-field contradictions remains advisory and requires human verification.
+
+### Verification
+
+- Backend unit and grounding regression tests covering context resolution, strict prompt serialization, `DEF-001`/`DEF-002` evidence grounding, and rejection of metadata-only or extracted metadata outputs: Pending owner local run and CI confirmation.
+- Deterministic Playwright E2E smoke suite, strict TypeScript checks, ESLint, and Prettier: Executed during M6.5.
+- Live Gemini spot-check of `DEF-001` and `DEF-002`: Deferred to explicit manual verification by the project owner.
+
+---
+
 ## Pending Decisions
 
 - Deployment platform.

@@ -6,10 +6,10 @@
 
 ## Summary Table
 
-| ID      | GitHub Issue                                              | Discovered In          | Severity | Priority | Area                   | Summary                                                                                                                                                  | Status                                         |
-| ------- | --------------------------------------------------------- | ---------------------- | -------- | -------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| DEF-001 | [#2](https://github.com/carloscdno/construct-qa/issues/2) | M5.4 Owner Exploratory | High     | P0       | AI Context & Prompting | AI does not flag location mismatch between free-text unit (`Unit 907`) and selected structured location (`LOC-002` / `Unit 302`).                        | Triaged — Planned for controlled fix (new ADR) |
-| DEF-002 | [#2](https://github.com/carloscdno/construct-qa/issues/2) | M5.5 Owner Exploratory | High     | P0       | AI Context & Prompting | AI returns zero findings when an electrical problem (`Light fixtures are not turning on`) is submitted under `PLUMBING` with plumbing document `PL-103`. | Triaged — Planned for controlled fix (new ADR) |
+| ID      | GitHub Issue                                              | Discovered In          | Severity | Priority | Area                   | Summary                                                                                                                                                  | Status                                                      |
+| ------- | --------------------------------------------------------- | ---------------------- | -------- | -------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| DEF-001 | [#2](https://github.com/carloscdno/construct-qa/issues/2) | M5.4 Owner Exploratory | High     | P0       | AI Context & Prompting | AI does not flag location mismatch between free-text unit (`Unit 907`) and selected structured location (`LOC-002` / `Unit 302`).                        | Fixed in v1.3.0 (ADR-038) — Pending owner live verification |
+| DEF-002 | [#2](https://github.com/carloscdno/construct-qa/issues/2) | M5.5 Owner Exploratory | High     | P0       | AI Context & Prompting | AI returns zero findings when an electrical problem (`Light fixtures are not turning on`) is submitted under `PLUMBING` with plumbing document `PL-103`. | Fixed in v1.3.0 (ADR-038) — Pending owner live verification |
 
 > **Consolidation note:** The project owner consolidated both exploratory findings under a single GitHub Issue ([#2](https://github.com/carloscdno/construct-qa/issues/2)) because they share the same underlying architectural root cause (structured context gap between free-text report content and resolved location/discipline/document metadata in `AIAnalysisContext`, prompt `v1.2.0`, and `grounding.ts`) and will be addressed through one controlled architectural improvement and ADR. Both reproduction scenarios remain documented individually below to preserve exact exploratory traceability and regression test coverage.
 
@@ -20,7 +20,7 @@
 - **Discovered By:** Project owner during M5.4 live exploratory review
 - **GitHub Issue:** [#2](https://github.com/carloscdno/construct-qa/issues/2) (consolidated with `DEF-002`)
 - **Risk Reference:** `R-03` (AI Semantic Gap)
-- **Status:** Triaged — Planned for controlled fix with dedicated ADR during M6
+- **Status:** Fixed in `v1.3.0` (`ADR-038`) — Pending owner live verification before closing GitHub Issue `#2`
 
 ### Reproduction Steps
 
@@ -64,7 +64,7 @@
 - **Discovered By:** Project owner during M5.5 live exploratory review
 - **GitHub Issue:** [#2](https://github.com/carloscdno/construct-qa/issues/2) (consolidated with `DEF-001`)
 - **Risk Reference:** `R-03` (AI Semantic Gap)
-- **Status:** Triaged — Planned for controlled fix with dedicated ADR during M6
+- **Status:** Fixed in `v1.3.0` (`ADR-038`) — Pending owner live verification before closing GitHub Issue `#2`
 
 ### Reproduction Steps
 

@@ -384,6 +384,57 @@ describe("buildAIContext", () => {
       });
     });
 
+    it("should resolve structured location metadata for the selected locationId", () => {
+      const context = getReadyContext(build({ locationId: "LOC-002" }));
+
+      expect(context.location).toEqual({
+        id: "LOC-002",
+        building: "Building A",
+        level: "Level 03",
+        zone: "Unit 302",
+      });
+    });
+
+    it("should resolve referenced document metadata when the document exists in the selected project", () => {
+      const context = getReadyContext(build());
+
+      expect(context.referencedDocument).toEqual({
+        documentNumber: "PL-103",
+        title: "Level 03 Plumbing Layout",
+        discipline: "PLUMBING",
+        currentRevision: "C",
+      });
+    });
+
+    it("should omit referencedDocument when documentReference is absent or unknown in the selected project", () => {
+      expect(
+        getReadyContext(build({ documentReference: undefined })),
+      ).not.toHaveProperty("referencedDocument");
+
+      expect(
+        getReadyContext(
+          build({
+            documentReference: {
+              documentNumber: "UNKNOWN-999",
+              revision: "A",
+            },
+          }),
+        ),
+      ).not.toHaveProperty("referencedDocument");
+
+      // Document AR-201 belongs to PRJ-002 and must not resolve under PRJ-001.
+      expect(
+        getReadyContext(
+          build({
+            documentReference: {
+              documentNumber: "AR-201",
+              revision: "C",
+            },
+          }),
+        ),
+      ).not.toHaveProperty("referencedDocument");
+    });
+
     it("should preserve optional location details", () => {
       const context = getReadyContext(
         build({
@@ -454,6 +505,25 @@ describe("buildAIContext", () => {
 
       expect(customDataset.issues[0]?.title).toBe(
         "Water leakage below bathroom sink",
+      );
+    });
+
+    it("should not expose mutable references to resolved location or document records", () => {
+      const customDataset = structuredClone(dataset);
+
+      const context = getReadyContext(build({}, customDataset));
+
+      if (context.location) {
+        context.location.building = "Mutated Building";
+      }
+
+      if (context.referencedDocument) {
+        context.referencedDocument.title = "Mutated Document";
+      }
+
+      expect(customDataset.locations[0]?.building).toBe("Building A");
+      expect(customDataset.documents[0]?.title).toBe(
+        "Level 03 Plumbing Layout",
       );
     });
   });

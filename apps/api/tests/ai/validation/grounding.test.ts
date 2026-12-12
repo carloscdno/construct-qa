@@ -9,7 +9,19 @@ const context: AIAnalysisContext = {
   description: "Water is dripping from the cold water pipe connection.",
   discipline: "PLUMBING",
   locationId: "LOC-001",
+  location: {
+    id: "LOC-001",
+    building: "Building A",
+    level: "Level 03",
+    zone: "Unit 301",
+  },
   locationDetails: "Unit 301",
+  referencedDocument: {
+    documentNumber: "PL-103",
+    title: "Level 03 Plumbing Layout",
+    discipline: "PLUMBING",
+    currentRevision: "C",
+  },
   historicalIssues: [
     {
       id: "ISS-001",
@@ -138,6 +150,29 @@ describe("validateGrounding", () => {
       );
     });
 
+    it("should reject extraction from resolved location or referencedDocument metadata", () => {
+      const locationExtract = createResponse();
+      locationExtract.extractedDetails.reportedLocation = "Building A";
+
+      expect(validateGrounding(locationExtract, context)).toContainEqual(
+        expect.objectContaining({
+          code: "UNGROUNDED_EXTRACTION",
+          path: "extractedDetails.reportedLocation",
+        }),
+      );
+
+      const docExtract = createResponse();
+      docExtract.extractedDetails.affectedComponent =
+        "Level 03 Plumbing Layout";
+
+      expect(validateGrounding(docExtract, context)).toContainEqual(
+        expect.objectContaining({
+          code: "UNGROUNDED_EXTRACTION",
+          path: "extractedDetails.affectedComponent",
+        }),
+      );
+    });
+
     it("should enforce case-sensitive matching", () => {
       const response = createResponse();
 
@@ -241,6 +276,110 @@ describe("validateGrounding", () => {
         observations: [
           createObservation({
             evidence: ["Water is dripping", "Invented evidence"],
+          }),
+        ],
+      });
+
+      expect(validateGrounding(response, context)).toContainEqual(
+        expect.objectContaining({
+          code: "UNGROUNDED_EVIDENCE",
+          path: "observations.0.evidence.1",
+        }),
+      );
+    });
+
+    it("should accept grounded text + structured location evidence for DEF-001 inconsistency", () => {
+      const locationMismatchContext: AIAnalysisContext = {
+        ...context,
+        title: "Crack on a wall of unit 907",
+        description: "There's a crack on a wall",
+        locationId: "LOC-002",
+        location: {
+          id: "LOC-002",
+          building: "Building A",
+          level: "Level 03",
+          zone: "Unit 302",
+        },
+        locationDetails: undefined,
+      };
+
+      const response = createResponse({
+        extractedDetails: {
+          affectedComponent: "wall",
+          observedCondition: "crack",
+          reportedLocation: "unit 907",
+        },
+        observations: [
+          createObservation({
+            code: "INCONSISTENT_DESCRIPTION",
+            evidence: ["unit 907", "Unit 302"],
+          }),
+        ],
+      });
+
+      expect(validateGrounding(response, locationMismatchContext)).toEqual([]);
+    });
+
+    it("should accept grounded text + discipline/document evidence for DEF-002 inconsistency", () => {
+      const tradeMismatchContext: AIAnalysisContext = {
+        ...context,
+        title: "Light fixtures are not turning on",
+        description: "Ceiling light fixtures do not power on in Unit 301.",
+        discipline: "PLUMBING",
+        referencedDocument: {
+          documentNumber: "PL-103",
+          title: "Level 03 Plumbing Layout",
+          discipline: "PLUMBING",
+          currentRevision: "C",
+        },
+      };
+
+      const response = createResponse({
+        extractedDetails: {
+          affectedComponent: "Light fixtures",
+          observedCondition: "not turning on",
+          reportedLocation: "Unit 301",
+        },
+        observations: [
+          createObservation({
+            code: "INCONSISTENT_DESCRIPTION",
+            evidence: [
+              "Light fixtures are not turning on",
+              "PLUMBING",
+              "PL-103",
+              "Level 03 Plumbing Layout",
+            ],
+          }),
+        ],
+      });
+
+      expect(validateGrounding(response, tradeMismatchContext)).toEqual([]);
+    });
+
+    it("should reject INCONSISTENT_DESCRIPTION that cites only structured metadata without text evidence", () => {
+      const response = createResponse({
+        observations: [
+          createObservation({
+            code: "INCONSISTENT_DESCRIPTION",
+            evidence: ["PLUMBING", "PL-103"],
+          }),
+        ],
+      });
+
+      expect(validateGrounding(response, context)).toContainEqual(
+        expect.objectContaining({
+          code: "MISSING_CURRENT_ISSUE_EVIDENCE",
+          path: "observations.0.evidence",
+        }),
+      );
+    });
+
+    it("should reject structured metadata evidence for AMBIGUOUS_DESCRIPTION", () => {
+      const response = createResponse({
+        observations: [
+          createObservation({
+            code: "AMBIGUOUS_DESCRIPTION",
+            evidence: ["Water is dripping", "Level 03 Plumbing Layout"],
           }),
         ],
       });

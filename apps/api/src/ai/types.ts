@@ -9,13 +9,29 @@ export interface AIHistoricalIssue {
   status: IssueStatus;
 }
 
+export interface AIResolvedLocation {
+  id: string;
+  building: string;
+  level: string;
+  zone?: string;
+}
+
+export interface AIResolvedDocument {
+  documentNumber: string;
+  title: string;
+  discipline: Discipline;
+  currentRevision: string;
+}
+
 export interface AIAnalysisContext {
   projectId: string;
   title: string;
   description: string;
   discipline: Discipline;
   locationId: string;
+  location?: AIResolvedLocation;
   locationDetails?: string;
+  referencedDocument?: AIResolvedDocument;
   historicalIssues: readonly AIHistoricalIssue[];
 }
 

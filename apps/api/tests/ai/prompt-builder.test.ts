@@ -132,6 +132,37 @@ describe("buildAnalysisPrompt", () => {
       });
     });
 
+    it("should serialize resolved location and referencedDocument metadata using a strict allowlist", () => {
+      const prompt = build({
+        location: {
+          id: "LOC-002",
+          building: "Building A",
+          level: "Level 03",
+          zone: "Unit 302",
+        },
+        referencedDocument: {
+          documentNumber: "PL-103",
+          title: "Level 03 Plumbing Layout",
+          discipline: "PLUMBING",
+          currentRevision: "C",
+        },
+      });
+
+      const parsed = JSON.parse(getMessage(prompt, "user"));
+      expect(parsed.location).toEqual({
+        id: "LOC-002",
+        building: "Building A",
+        level: "Level 03",
+        zone: "Unit 302",
+      });
+      expect(parsed.referencedDocument).toEqual({
+        documentNumber: "PL-103",
+        title: "Level 03 Plumbing Layout",
+        discipline: "PLUMBING",
+        currentRevision: "C",
+      });
+    });
+
     it("should preserve quotes, line breaks and Unicode characters", () => {
       const description =
         'The pipe marked "A-01" is leaking.\nUbicación: baño.';
@@ -283,9 +314,32 @@ describe("buildAnalysisPrompt", () => {
     });
   });
 
-  describe("prompt v1.2.0 regression requirements", () => {
-    it("should expose version 1.2.0", () => {
-      expect(build().version).toBe("1.2.0");
+  describe("prompt v1.3.0 regression requirements", () => {
+    it("should expose version 1.3.0", () => {
+      expect(build().version).toBe("1.3.0");
+    });
+
+    it.each([
+      [
+        "exclude structured metadata from extraction",
+        "Also never extract from resolved structured metadata fields such as location or referencedDocument.",
+      ],
+      [
+        "text vs structured location inconsistency (DEF-001)",
+        "Text vs. structured location:",
+      ],
+      [
+        "text vs structured discipline or document inconsistency (DEF-002)",
+        "Text vs. structured discipline or referencedDocument:",
+      ],
+      [
+        "structured metadata evidence anchoring",
+        "For INCONSISTENT_DESCRIPTION involving structured metadata, include at least one verbatim excerpt from title, description, or locationDetails",
+      ],
+    ])("should enforce v1.3.0 requirement for %s", (_name, requirement) => {
+      const system = getMessage(build(), "system").replace(/\s+/g, " ");
+
+      expect(system).toContain(requirement);
     });
 
     it.each([
