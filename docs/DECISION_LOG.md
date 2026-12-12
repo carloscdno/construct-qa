@@ -2649,6 +2649,38 @@ Trade-offs: because the frozen M4 holdout remains bound to `v1.2.0`, `v1.3.0` do
 
 ---
 
+## ADR-039 — M6 Quality Assurance Architecture, CI Split, and Milestone Closure
+
+- Date: 2026-12-12
+- Status: Accepted
+- Milestone: M6
+
+### Context
+
+Entering Milestone M6, `@constructqa/web` had no automated tests, root coverage gates skipped `@constructqa/shared`, end-to-end browser and black-box HTTP testing did not exist, and CI did not validate cross-browser behavior or automated accessibility checks. Manual exploratory testing also needed formal charters, risk prioritization, and defect governance without inflating test counts or spending live Gemini quota in CI.
+
+### Decision
+
+- Add a Vitest and React Testing Library unit/component test suite in `@constructqa/web` with layer-appropriate coverage thresholds (`80%` statements, `75%` branches, `80%` functions, `80%` lines), and align `typecheck` and `test:coverage` scripts so all application workspaces (`shared`, `api`, `web`) are enforced together.
+- Introduce Playwright TypeScript in an isolated `@constructqa/e2e` workspace inside the monorepo rather than a separate repository, explicitly separating black-box HTTP API tests and real-stack deterministic UI flows (`AI_PROVIDER=none`) from browser route-mocked AI/resilience tests, alongside `@axe-core/playwright` WCAG 2.2 AA and responsive (`320px`/`768px`/`1440px`) checks.
+- Split GitHub Actions CI into fast deterministic PR/push checks (static gates, full workspace coverage, and API + Chromium E2E smoke) and a scheduled/manual nightly workflow running full cross-browser regression across Chromium, Firefox, and WebKit, with `AI_PROVIDER=none` enforced across all CI runs.
+- Document risk-based test strategy, risk matrix, exploratory charters (`EC-01`–`EC-06`), defect log, and `QUALITY_REPORT_M6.md` under `docs/qa/`, preserving owner-triaged UX and cross-browser accessibility notes as post-MVP backlog items rather than reopening M3 deterministic contracts.
+- Close Milestone M6 and advance to M7 (Release & Portfolio).
+
+### Rationale & Trade-offs
+
+Keeping `@constructqa/e2e` as a monorepo workspace preserves single-repo traceability and contract alignment with `@constructqa/shared` while keeping browser tests decoupled from fast unit runs. Separating PR smoke from nightly cross-browser regression maintains quick feedback without sacrificing multi-engine coverage or exposing Gemini quota in CI.
+
+Trade-offs: automated `axe-core` and Playwright cross-browser checks do not guarantee formal WCAG certification or identical desktop browser focus preferences (as demonstrated by the owner's Firefox `Skip to main content` manual finding); live Gemini checks remain manual and budgeted.
+
+### Verification
+
+- Full local workspace quality checks (`shared`: 164 tests, `api`: 1,108 tests, `web`: 29 tests, strict builds, typecheck across all four workspaces, ESLint, Prettier): Passed.
+- GitHub Actions PR smoke (`quality-checks` + 23 API/Chromium E2E tests) and manual `Nightly Cross-Browser E2E` run (47 tests across API, Chromium, Firefox, and WebKit): Passed.
+- Owner exploratory charters (`EC-01`–`EC-06`) across Chrome and Firefox, including live Gemini verification of `v1.3.1` and closure of GitHub Issue `#2`: Completed.
+
+---
+
 ## Pending Decisions
 
 - Deployment platform.

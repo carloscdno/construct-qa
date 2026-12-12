@@ -6,10 +6,10 @@
 
 ## Summary Table
 
-| ID      | GitHub Issue                                              | Discovered In          | Severity | Priority | Area                   | Summary                                                                                                                                                  | Status                                                      |
-| ------- | --------------------------------------------------------- | ---------------------- | -------- | -------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| DEF-001 | [#2](https://github.com/carloscdno/construct-qa/issues/2) | M5.4 Owner Exploratory | High     | P0       | AI Context & Prompting | AI does not flag location mismatch between free-text unit (`Unit 907`) and selected structured location (`LOC-002` / `Unit 302`).                        | Fixed in v1.3.0 (ADR-038) — Pending owner live verification |
-| DEF-002 | [#2](https://github.com/carloscdno/construct-qa/issues/2) | M5.5 Owner Exploratory | High     | P0       | AI Context & Prompting | AI returns zero findings when an electrical problem (`Light fixtures are not turning on`) is submitted under `PLUMBING` with plumbing document `PL-103`. | Fixed in v1.3.0 (ADR-038) — Pending owner live verification |
+| ID      | GitHub Issue                                              | Discovered In          | Severity | Priority | Area                   | Summary                                                                                                                                                  | Status                                  |
+| ------- | --------------------------------------------------------- | ---------------------- | -------- | -------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| DEF-001 | [#2](https://github.com/carloscdno/construct-qa/issues/2) | M5.4 Owner Exploratory | High     | P0       | AI Context & Prompting | AI does not flag location mismatch between free-text unit (`Unit 907`) and selected structured location (`LOC-002` / `Unit 302`).                        | Verified & Closed (`v1.3.1`, `ADR-038`) |
+| DEF-002 | [#2](https://github.com/carloscdno/construct-qa/issues/2) | M5.5 Owner Exploratory | High     | P0       | AI Context & Prompting | AI returns zero findings when an electrical problem (`Light fixtures are not turning on`) is submitted under `PLUMBING` with plumbing document `PL-103`. | Verified & Closed (`v1.3.1`, `ADR-038`) |
 
 > **Consolidation note:** The project owner consolidated both exploratory findings under a single GitHub Issue ([#2](https://github.com/carloscdno/construct-qa/issues/2)) because they share the same underlying architectural root cause (structured context gap between free-text report content and resolved location/discipline/document metadata in `AIAnalysisContext`, prompt `v1.2.0`, and `grounding.ts`) and will be addressed through one controlled architectural improvement and ADR. Both reproduction scenarios remain documented individually below to preserve exact exploratory traceability and regression test coverage.
 
@@ -20,7 +20,7 @@
 - **Discovered By:** Project owner during M5.4 live exploratory review
 - **GitHub Issue:** [#2](https://github.com/carloscdno/construct-qa/issues/2) (consolidated with `DEF-002`)
 - **Risk Reference:** `R-03` (AI Semantic Gap)
-- **Status:** Fixed in `v1.3.0` (`ADR-038`) — Pending owner live verification before closing GitHub Issue `#2`
+- **Status:** Verified & Closed in `v1.3.1` (`ADR-038`) — owner verified live with Gemini and closed GitHub Issue `#2` with evidence
 
 ### Reproduction Steps
 
@@ -64,7 +64,7 @@
 - **Discovered By:** Project owner during M5.5 live exploratory review
 - **GitHub Issue:** [#2](https://github.com/carloscdno/construct-qa/issues/2) (consolidated with `DEF-001`)
 - **Risk Reference:** `R-03` (AI Semantic Gap)
-- **Status:** Fixed in `v1.3.0` (`ADR-038`) — Pending owner live verification before closing GitHub Issue `#2`
+- **Status:** Verified & Closed in `v1.3.1` (`ADR-038`) — owner verified live with Gemini and closed GitHub Issue `#2` with evidence
 
 ### Reproduction Steps
 
@@ -91,7 +91,19 @@
 2. **Missing document context in AI payload:** `apps/api/src/ai/context.ts` and `apps/api/src/ai/prompt-builder.ts` do not pass `documentReference` or the resolved `ProjectDocument` metadata (`documentNumber`, `title`, `discipline`, `currentRevision`) into `AIAnalysisContext`.
 3. **Prompt & grounding scope:** Prompt `v1.2.0` (`apps/api/src/ai/prompts/issue-analysis.ts`) does not instruct the model to evaluate clear trade contradictions between issue text and structured `discipline` / referenced document metadata, and `grounding.ts` does not include structured `discipline` or resolved document strings in authorized evidence sources for consistency observations.
 
-### Planned Controlled Fix
+### Resolution & Verification
 
-- Address together with `DEF-001` under a single controlled ADR (`v1.3.0` AI context and prompt refinement).
-- Include optional resolved document metadata (`documentNumber`, `title`, `discipline`) alongside `discipline` and resolved location metadata in `AIAnalysisContext`, update prompt guidance with conservative boundaries (flag clear cross-trade contradictions, avoid speculative findings for legitimate cross-disciplinary references), update `grounding.ts` evidence validation accordingly, and add automated regression tests in `apps/api/tests`.
+- Implemented via `ADR-038` (`v1.3.0`, refined to `v1.3.1` after owner live testing detected ambiguity suppression alongside inconsistency).
+- Covered by deterministic unit, prompt-contract, and grounding regression tests in `apps/api/tests/ai/`.
+- Verified live against Gemini by the project owner (both cross-field inconsistency and independent ambiguity confirmed, plus clean short-draft control); GitHub Issue `#2` closed with evidence.
+
+---
+
+## Post-MVP Exploratory Observations (Triaged, Not Blocking M6)
+
+Recorded during owner M6 exploratory sessions (`2026-12-11` / `2026-12-12`, Chrome & Firefox) and intentionally deferred by owner decision:
+
+- **OBS-UX-01 (`EC-01`):** Adding multiple evidence metadata items with the same `fileName` does not display a duplicate-filename warning.
+- **OBS-UX-02 (`EC-01`):** No bulk "Clear all" action exists to remove all attached evidence metadata items at once.
+- **OBS-UX-03 (`EC-02`):** Entering lowercase document numbers (e.g., `pl-103`) triggers `UNKNOWN_DOCUMENT` per approved M3 case-sensitive comparison policy (`docs/BUSINESS_RULES.md` Section 6); preserved for MVP to avoid breaking M3 contracts and logged as a post-MVP UX enhancement.
+- **OBS-A11Y-01 (`EC-05`):** The `Skip to main content` link appeared on initial `Tab` in Chrome after a clean reload, but did not appear in desktop Firefox during manual testing (automated Playwright Firefox passed); logged for post-MVP cross-browser focus investigation.
