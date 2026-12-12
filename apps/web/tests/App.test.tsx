@@ -1,4 +1,5 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { StrictMode } from "react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { ProjectContext, ValidationResult } from "@constructqa/shared";
@@ -501,5 +502,94 @@ describe("App integration flows", () => {
     await user.click(screen.getByRole("button", { name: "Reset draft" }));
     await user.click(screen.getByLabelText(/include ai-assisted analysis/i));
     expect(screen.getByLabelText(/demo access code/i)).toHaveValue("");
+  });
+
+  it("reads optional demo access code from URL hash under StrictMode, hides the passcode input, strips it from the address bar, and handles hashchange", async () => {
+    const user = userEvent.setup();
+    let capturedHeaders: Record<string, string> | undefined;
+
+    window.history.replaceState(null, "", "/#demo-code=hash-ephemeral-code");
+
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = typeof input === "string" ? input : input.toString();
+
+      if (url === "/api/health") {
+        return makeJsonResponse({ status: "ok", service: "constructqa-api" });
+      }
+
+      if (url === "/api/context") {
+        return makeJsonResponse(MOCK_CONTEXT);
+      }
+
+      if (url.startsWith("/api/assessments")) {
+        capturedHeaders = init?.headers as Record<string, string> | undefined;
+        return makeJsonResponse(makeIncompleteResult("asm-hash-code"));
+      }
+
+      throw new Error(`Unexpected fetch URL: ${url}`);
+    });
+
+    render(
+      <StrictMode>
+        <App />
+      </StrictMode>,
+    );
+    await screen.findByText("API connected");
+
+    // Hash fragment must be stripped from the address bar immediately.
+    expect(window.location.hash).toBe("");
+    expect(
+      window.sessionStorage.getItem("constructqa:issue-editor-draft:v1") ?? "",
+    ).not.toContain("hash-ephemeral-code");
+
+    await user.type(screen.getByLabelText("Title"), "Hash code check");
+    await user.click(screen.getByLabelText(/include ai-assisted analysis/i));
+
+    // When hydrated from a shared link, the manual passcode field is hidden.
+    expect(
+      screen.queryByLabelText(/demo access code/i),
+    ).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Inspect issue" }));
+    await screen.findByRole("heading", { name: "Incomplete" });
+
+    expect(capturedHeaders?.["X-ConstructQA-Demo-Code"]).toBe(
+      "hash-ephemeral-code",
+    );
+
+    // Resetting the draft preserves link-hydrated access for subsequent drafts.
+    await user.click(screen.getByRole("button", { name: "Reset draft" }));
+    await user.type(screen.getByLabelText("Title"), "Second draft with link");
+    await user.click(screen.getByLabelText(/include ai-assisted analysis/i));
+    expect(
+      screen.queryByLabelText(/demo access code/i),
+    ).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Inspect issue" }));
+    await screen.findByRole("heading", { name: "Incomplete" });
+    expect(capturedHeaders?.["X-ConstructQA-Demo-Code"]).toBe(
+      "hash-ephemeral-code",
+    );
+
+    // Same-tab hashchange updates and immediately strips a new demo-code fragment,
+    // while leaving unrelated fragments like #main-content intact.
+    act(() => {
+      window.history.replaceState(null, "", "/#demo-code=updated-hash-code");
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+    expect(window.location.hash).toBe("");
+
+    await user.click(screen.getByRole("button", { name: "Re-inspect issue" }));
+    await screen.findByRole("heading", { name: "Incomplete" });
+    expect(capturedHeaders?.["X-ConstructQA-Demo-Code"]).toBe(
+      "updated-hash-code",
+    );
+
+    act(() => {
+      window.history.replaceState(null, "", "/#main-content");
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+    expect(window.location.hash).toBe("#main-content");
+    window.history.replaceState(null, "", "/");
   });
 });

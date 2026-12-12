@@ -1,3 +1,5 @@
+![ConstructQA — Better construction workflows start with reliable information](docs/assets/constructqa-banner.svg)
+
 # ConstructQA
 
 **Better construction workflows start with reliable information.**
@@ -117,7 +119,7 @@ Open `http://127.0.0.1:3100/`. Deterministic assessments work immediately withou
   - [Architecture Overview](docs/ARCHITECTURE.md)
   - [Portfolio Case Study](docs/CASE_STUDY.md)
   - [Project Brief](docs/PROJECT_BRIEF.md)
-  - [Architectural Decision Log (`ADR-001`–`ADR-040`)](docs/DECISION_LOG.md)
+  - [Architectural Decision Log (`ADR-001`–`ADR-041`)](docs/DECISION_LOG.md)
 - **Contracts & Domain Rules:**
   - [Business Rules Catalog (`BR-001`–`BR-014`)](docs/BUSINESS_RULES.md)
   - [API Contract & Safeguards](docs/API_CONTRACT.md)
@@ -134,7 +136,6 @@ Open `http://127.0.0.1:3100/`. Deterministic assessments work immediately withou
 
 ---
 
-## Demo & Video
+## Demo
 
-- **Public Demo:** To be decided.
-- **Short Walkthrough Video:** To be decided.
+- **Public Demo:** [https://construct-qa.onrender.com/](https://construct-qa.onrender.com/) (always-on single-service Docker deployment on Render Starter; deterministic inspection is publicly accessible without login, while live Gemini analysis is protected by a server-side demo access code and atomic safeguards)

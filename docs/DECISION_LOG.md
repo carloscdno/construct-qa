@@ -2712,7 +2712,39 @@ Trade-offs: in-memory counters reset on container restart and do not coordinate 
 
 ---
 
+## ADR-041 — Render Production Deployment, Demo Access UX Refinement, and Project Closure
+
+- Date: 2026-12-12
+- Status: Accepted
+- Milestone: M7.3
+
+### Context
+
+Following M7.1 portable Docker packaging and M7.2 portfolio documentation, the project owner selected a hosting platform to publish an always-on public demo without cold starts, predictable monthly costs, zero additional paid services, and strict CI-gated deployments. Additionally, sharing restricted live Gemini access with recruiters or during interviews needed a lower-friction option than manually copying and pasting a passcode without weakening server-side protection.
+
+### Decision
+
+- Deploy ConstructQA on Render (Hobby workspace, single Starter instance at $7/month, 512 MB RAM, 0.5 CPU, US East region, no horizontal scaling, no database or persistent disk, managed HTTPS, health check at `/api/health`) using the existing portable `Dockerfile` without adding platform-specific manifests to the repository.
+- Gate automatic production deployments on `main` via Render's native `After CI Checks Pass` setting so only CI-verified commits deploy.
+- Keep `TRUST_PROXY=false` in production as the fail-safe baseline after verifying that Render connects through an internal `10.x.x.x` reverse proxy without assuming an unverified edge-plus-LB hop count, and set `NODE_OPTIONS=--max-old-space-size=384` within the 512 MB instance limit.
+- Support optional one-step hydration of the demo access code from a client-only URL fragment (`#demo-code=...`, never sent over HTTP) into React memory (handling both initial mount under React `StrictMode` and same-tab `hashchange`), immediately stripping the fragment from the address bar via `history.replaceState`, hiding the manual passcode input when access is supplied by link, and never persisting the code in browser storage.
+- Publish the live demo URL (`https://construct-qa.onrender.com/`) and Technical Editorial banner in the root README and close Milestone M7 (experimental portfolio MVP complete).
+
+### Rationale & Trade-offs
+
+Render Starter ($7/month) provides predictable fixed hosting costs and avoids free-tier cold starts when recruiters open the portfolio, while keeping the Dockerfile portable across any Docker host. Keeping `TRUST_PROXY=false` eliminates `X-Forwarded-For` spoofing risk at the trade-off of sharing per-IP rate-limit buckets across visitors behind Render's proxy (acceptable for portfolio traffic given `60 req/min` deterministic headroom and passcode-restricted live AI). URL fragment hydration improves demo/recruiter ergonomics without leaking credentials in HTTP requests or server logs, with the trade-off that any shared fragment URL acts as a bearer link and must never be posted publicly.
+
+Trade-offs and residual risks remain explicitly documented: in-memory counters reset on deploy or container restart; external Google Cloud / AI Studio billing limits remain mandatory; ConstructQA remains an experimental advisory MVP, not a production engineering certification system.
+
+### Verification
+
+- Production smoke tests against `https://construct-qa.onrender.com/` (frontend loading, managed HTTPS, `/api/health`, JSON `404` on `/api/unknown`, non-HTML `404` on `/assets/missing.js`, public deterministic assessments, `AI SKIPPED` on missing/invalid demo code, live Gemini `COMPLETED` with valid code, zero credential exposure in Render logs): Passed.
+- Render memory verification under 512 MB Starter limit (`NODE_OPTIONS=--max-old-space-size=384`, `AI_MAX_CONCURRENT_CALLS=5`): Observed under 10% RAM usage.
+- Owner Firefox production re-verification of `OBS-A11Y-01` (`Skip to main content`): Confirmed working.
+- Frontend unit/component tests (including URL fragment hydration and address-bar stripping), ESLint, Prettier, strict builds, typecheck, and Playwright E2E smoke: Passed.
+
+---
+
 ## Pending Decisions
 
-- Deployment platform.
-- AI usage and spending limits.
+None for the completed experimental portfolio MVP scope.

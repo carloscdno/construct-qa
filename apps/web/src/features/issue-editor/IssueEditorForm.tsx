@@ -47,6 +47,7 @@ interface IssueEditorFormProps {
   ) => void;
   onToggleAI: (enabled: boolean) => void;
   demoAccessCode: string;
+  isDemoCodeFromLink: boolean;
   onDemoAccessCodeChange: (value: string) => void;
   evidenceComposer: EvidenceComposerState;
   evidenceComposerErrors: EvidenceComposerErrors;
@@ -76,6 +77,7 @@ export function IssueEditorForm({
   onFieldChange,
   onToggleAI,
   demoAccessCode,
+  isDemoCodeFromLink,
   onDemoAccessCodeChange,
   evidenceComposer,
   evidenceComposerErrors,
@@ -382,7 +384,7 @@ export function IssueEditorForm({
             Disabled by default. Deterministic rules always run first; AI
             observations are advisory warnings and never approve issues.
           </p>
-          {state.enableAI && (
+          {state.enableAI && !isDemoCodeFromLink && (
             <div className="form-field demo-code-field">
               <label htmlFor="issue-demo-access-code">
                 Demo access code (optional)

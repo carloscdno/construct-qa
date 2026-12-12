@@ -65,6 +65,36 @@ function getScrollBehavior(): ScrollBehavior {
   return "smooth";
 }
 
+function readDemoCodeFromHash(): string {
+  if (typeof window === "undefined" || !window.location.hash) {
+    return "";
+  }
+
+  const rawHash = window.location.hash.slice(1);
+  const params = new URLSearchParams(rawHash);
+  const code = params.get("demo-code")?.trim() ?? "";
+
+  return code ? code.slice(0, 128) : "";
+}
+
+function stripDemoCodeFromHash(): void {
+  if (typeof window === "undefined" || !window.location.hash) {
+    return;
+  }
+
+  const rawHash = window.location.hash.slice(1);
+  const params = new URLSearchParams(rawHash);
+
+  if (!params.has("demo-code")) {
+    return;
+  }
+
+  params.delete("demo-code");
+  const remaining = params.toString();
+  const nextUrl = `${window.location.pathname}${window.location.search}${remaining ? `#${remaining}` : ""}`;
+  window.history.replaceState(null, "", nextUrl);
+}
+
 function App() {
   const [apiStatus, setApiStatus] = useState<ApiConnectionStatus>("checking");
   const [health, setHealth] = useState<HealthResponse | null>(null);
@@ -87,7 +117,11 @@ function App() {
   const [evidenceComposerErrors, setEvidenceComposerErrors] =
     useState<EvidenceComposerErrors>(EMPTY_COMPOSER_ERRORS);
   const [evidenceFeedback, setEvidenceFeedback] = useState<string | null>(null);
-  const [demoAccessCode, setDemoAccessCode] = useState("");
+  const [initialLinkDemoCode] = useState(readDemoCodeFromHash);
+  const [demoAccessCode, setDemoAccessCode] = useState(initialLinkDemoCode);
+  const [isDemoCodeFromLink, setIsDemoCodeFromLink] = useState(
+    Boolean(initialLinkDemoCode),
+  );
 
   const [assessmentRecord, setAssessmentRecord] =
     useState<AssessmentRecord | null>(null);
@@ -107,6 +141,25 @@ function App() {
   useEffect(() => {
     saveStoredDraft(editorState, evidenceComposer);
   }, [editorState, evidenceComposer]);
+
+  useEffect(() => {
+    function syncDemoCodeFromHash() {
+      const codeFromHash = readDemoCodeFromHash();
+      if (codeFromHash) {
+        setDemoAccessCode(codeFromHash);
+        setIsDemoCodeFromLink(true);
+      }
+
+      stripDemoCodeFromHash();
+    }
+
+    syncDemoCodeFromHash();
+    window.addEventListener("hashchange", syncDemoCodeFromHash);
+
+    return () => {
+      window.removeEventListener("hashchange", syncDemoCodeFromHash);
+    };
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -538,7 +591,9 @@ function App() {
     setEvidenceComposer(createInitialEvidenceComposer());
     setEvidenceComposerErrors(EMPTY_COMPOSER_ERRORS);
     setEvidenceFeedback(null);
-    setDemoAccessCode("");
+    if (!isDemoCodeFromLink) {
+      setDemoAccessCode("");
+    }
     setAssessmentRecord(null);
   }
 
@@ -599,6 +654,7 @@ function App() {
                 onFieldChange={handleFieldChange}
                 onToggleAI={handleToggleAI}
                 demoAccessCode={demoAccessCode}
+                isDemoCodeFromLink={isDemoCodeFromLink}
                 onDemoAccessCodeChange={handleDemoAccessCodeChange}
                 evidenceComposer={evidenceComposer}
                 evidenceComposerErrors={evidenceComposerErrors}

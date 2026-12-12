@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" width="1200" height="340" role="img" aria-labelledby="banner-title banner-desc">
+  <title id="banner-title">ConstructQA — Issue Inspector</title>
+  <desc id="banner-desc">ConstructQA Technical Editorial banner featuring The Reference Point logo and tagline: Better construction workflows start with reliable information.</desc>
+
+  <!-- Outer paper sheet -->
+  <rect x="0" y="0" width="1200" height="340" fill="#F2F0E9" />
+  <rect x="16" y="16" width="1168" height="308" fill="#FAF9F5" stroke="#B9BCB2" stroke-width="1" />
+
+  <!-- Subtle architectural grid rules -->
+  <g stroke="#B9BCB2" stroke-width="1" opacity="0.35">
+    <line x1="16" y1="64" x2="1184" y2="64" />
+    <line x1="16" y1="276" x2="1184" y2="276" />
+    <line x1="268" y1="64" x2="268" y2="276" />
+    <line x1="964" y1="64" x2="964" y2="276" />
+  </g>
+
+  <!-- Corner drafting ticks -->
+  <g stroke="#242923" stroke-width="1.5" fill="none">
+    <path d="M16 28V16h12" />
+    <path d="M1172 16h12v12" />
+    <path d="M1184 312v12h-12" />
+    <path d="M28 324H16v-12" />
+  </g>
+
+  <!-- Top metadata bar -->
+  <text x="40" y="45" fill="#666B61" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="500" letter-spacing="1.4">
+    MODULE 01 / ISSUE INSPECTOR
+  </text>
+  <text x="1160" y="45" text-anchor="end" fill="#666B61" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="500" letter-spacing="1.2">
+    DETERMINISTIC + GROUNDED AI · EXPERIMENTAL MVP
+  </text>
+
+  <!-- Left panel: The Reference Point logo (exact approved geometry scaled from 62x62) -->
+  <g transform="translate(88, 114) scale(1.8)">
+    <path d="M5 23V5h18M39 5h18v18M57 39v18H39M23 57H5V39" fill="none" stroke="#242923" stroke-width="6" stroke-linecap="square" stroke-linejoin="miter" />
+    <path d="M31 16v30M16 31h30" fill="none" stroke="#C24D28" stroke-width="5" stroke-linecap="square" />
+  </g>
+
+  <!-- Center panel: Brand wordmark and editorial headline -->
+  <text x="312" y="158" font-family="'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="56" font-weight="700" letter-spacing="-1.2">
+    <tspan fill="#242923">Construct</tspan><tspan fill="#C24D28">QA</tspan>
+  </text>
+
+  <text x="312" y="198" fill="#242923" font-family="'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" font-weight="500">
+    Better construction workflows start with reliable information.
+  </text>
+
+  <text x="312" y="232" fill="#666B61" font-family="'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400">
+    Pre-submission quality review for construction issue reports · Human review required
+  </text>
+
+  <!-- Right specification column -->
+  <text x="992" y="114" fill="#666B61" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="500" letter-spacing="1.2">
+    WORKFLOW
+  </text>
+  <line x1="992" y1="124" x2="1156" y2="124" stroke="#B9BCB2" stroke-width="1" />
+
+  <text x="992" y="152" fill="#242923" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="600">
+    01 DESCRIBE
+  </text>
+  <text x="992" y="182" fill="#242923" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="600">
+    02 INSPECT
+  </text>
+  <text x="992" y="212" fill="#242923" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="600">
+    03 REVIEW
+  </text>
+
+  <rect x="992" y="234" width="8" height="8" fill="#536B59" />
+  <text x="1008" y="242" fill="#536B59" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600" letter-spacing="0.8">
+    ADVISORY ONLY
+  </text>
+
+  <!-- Bottom technical footer bar -->
+  <text x="40" y="305" fill="#666B61" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="500" letter-spacing="1">
+    TYPESCRIPT · FASTIFY · REACT · ZOD · VITEST · PLAYWRIGHT · GEMINI
+  </text>
+  <text x="1160" y="305" text-anchor="end" fill="#666B61" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="500" letter-spacing="1">
+    REF // CQA-MVP-01
+  </text>
+</svg>
