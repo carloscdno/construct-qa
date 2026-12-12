@@ -53,6 +53,16 @@ export default tseslint.config(
   },
 
   {
+    files: ["e2e/**/*.ts"],
+    languageOptions: {
+      globals: {
+        ...globals.node,
+        ...globals.browser,
+      },
+    },
+  },
+
+  {
     files: ["**/*.config.{js,ts,mjs}"],
     languageOptions: {
       globals: globals.node,

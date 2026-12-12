@@ -6,7 +6,8 @@
   "type": "module",
   "workspaces": [
     "apps/*",
-    "packages/*"
+    "packages/*",
+    "e2e"
   ],
   "engines": {
     "node": ">=24 <25"
@@ -28,7 +29,9 @@
     "ai:smoke": "npm run build -w @constructqa/shared && npm run ai:smoke -w @constructqa/api",
     "hybrid:smoke": "npm run build -w @constructqa/shared && npm run hybrid:smoke -w @constructqa/api",
     "api:smoke": "npm run api:smoke -w @constructqa/api",
-    "ai:evaluate": "npm run build -w @constructqa/shared && npm run ai:evaluate -w @constructqa/api --"
+    "ai:evaluate": "npm run build -w @constructqa/shared && npm run ai:evaluate -w @constructqa/api --",
+    "e2e:smoke": "npm run build -w @constructqa/shared && npm run build -w @constructqa/api && npm run test:smoke -w @constructqa/e2e",
+    "e2e:all": "npm run build -w @constructqa/shared && npm run build -w @constructqa/api && npm run test:e2e -w @constructqa/e2e"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

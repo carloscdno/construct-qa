@@ -1,0 +1,21 @@
+{
+  "name": "@constructqa/e2e",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test:e2e": "playwright test",
+    "test:smoke": "playwright test --project=api --project=chromium",
+    "test:api": "playwright test --project=api",
+    "test:ui": "playwright test --project=chromium --project=firefox --project=webkit",
+    "test:a11y": "playwright test tests/ui/accessibility-and-responsive.spec.ts --project=chromium",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@constructqa/shared": "^0.1.0",
+    "@playwright/test": "^1.66.0",
+    "typescript": "^6.0.3"
+  }
+}
