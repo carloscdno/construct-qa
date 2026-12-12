@@ -308,42 +308,29 @@ export class AISafeguardController {
     let pendingInitialLease = initialLease;
 
     return {
-      analyze: (request: AIProviderRequest): Promise<AIProviderResult> => {
+      analyze: async (
+        request: AIProviderRequest,
+      ): Promise<AIProviderResult> => {
         const lease =
           pendingInitialLease ?? this.acquireAdditionalPhysicalAttempt();
         pendingInitialLease = undefined;
 
-        let providerPromise: Promise<AIProviderResult>;
-
         try {
-          providerPromise = Promise.resolve().then(() =>
-            provider.analyze(request),
-          );
-        } catch (syncError) {
-          lease.completeWithoutUsage();
-          return Promise.reject(syncError);
-        }
+          const result = await provider.analyze(request);
 
-        // Release and reconcile strictly when the physical provider promise settles.
-        // Client cancellation cannot release the physical concurrency slot early
-        // while the underlying provider operation remains active.
-        return providerPromise.then(
-          (result) => {
-            if (result.usage) {
-              const measuredTokens =
-                result.usage.inputTokens + result.usage.outputTokens;
-              lease.completeWithUsage(measuredTokens);
-            } else {
-              lease.completeWithoutUsage();
-            }
-
-            return result;
-          },
-          (error: unknown) => {
+          if (result.usage) {
+            const measuredTokens =
+              result.usage.inputTokens + result.usage.outputTokens;
+            lease.completeWithUsage(measuredTokens);
+          } else {
             lease.completeWithoutUsage();
-            throw error;
-          },
-        );
+          }
+
+          return result;
+        } catch (error: unknown) {
+          lease.completeWithoutUsage();
+          throw error;
+        }
       },
     };
   }
